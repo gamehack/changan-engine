@@ -32,4 +32,3 @@ python -m pytest -q
 ```
 
 Compare feedback.json artifact_sha256 across second/replay (build/reuse counts differ by design). The first geometry may be published only as a synthetic candidate, not a QA-passed result. Neither the evidence nor the proposal is a source for actual historical reconstruction. P6 overall integration acceptance is next; M1 historical source acquisition and validated registration remain separate.
-

@@ -212,4 +212,3 @@ def main():
     print(json.dumps({k:v for k,v in report.items() if k!="artifact_sha256"},ensure_ascii=False))
 
 if __name__=="__main__": main()
-
