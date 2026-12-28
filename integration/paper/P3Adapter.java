@@ -39,9 +39,21 @@ public final class P3Adapter extends JavaPlugin {
                 throw new IllegalStateException("Missing isolated fixture or active player");
             Path root = Path.of("p3-fixture").toAbsolutePath();
             mode = Files.readString(Path.of("p3-mode.txt")).trim();
-            if (!List.of("negative", "import", "verify").contains(mode))
+            if (!List.of("negative", "import", "verify", "delta").contains(mode))
                 throw new IllegalArgumentException("Unknown test mode");
             final String selectedMode = mode;
+            final List<Integer> imports;
+            if (mode.equals("delta")) {
+                imports=Files.readAllLines(root.resolve("dirty-tiles.txt")).stream()
+                    .filter(line->!line.isBlank()).map(String::trim).map(Integer::parseInt).toList();
+                if (imports.isEmpty() || imports.size()!=imports.stream().distinct().count()
+                    || imports.stream().anyMatch(i->i<0||i>=16))
+                    throw new IllegalArgumentException("Invalid dirty tile list");
+            } else if(mode.equals("import")) {
+                imports=java.util.stream.IntStream.range(0,16).boxed().toList();
+            } else {
+                imports=List.of();
+            }
             final byte[] expected = Files.readAllBytes(root.resolve("expected.bin"));
             if (expected.length != SIZE*SIZE*HEIGHT) throw new IllegalStateException("Unexpected expected array");
             Material[] materials=Files.readAllLines(root.resolve("palette.txt"))
@@ -50,15 +62,16 @@ public final class P3Adapter extends JavaPlugin {
             // Yield between tiles and verification batches. A whole-map paste in
             // a single tick triggered Paper's watchdog even on the small fixture.
             new BukkitRunnable() {
-                int tile=selectedMode.equals("import") ? 0 : 16;
+                int tile=0;
                 int chunk=0;
                 long mismatches=0;
-                boolean saved=!selectedMode.equals("import");
+                boolean saved=imports.isEmpty();
                 @Override public void run() {
                     try {
                         if (Bukkit.getOnlinePlayers().size() != 0) throw new IllegalStateException("Active player");
-                        if(tile<16) {
-                            importTile(world, root, tile%4*TILE, tile/4*TILE);
+                        if(tile<imports.size()) {
+                            int i=imports.get(tile);
+                            importTile(world, root, i%4*TILE, i/4*TILE);
                             tile++;
                             return;
                         }

@@ -43,7 +43,7 @@ def build(output: Path, data_version: int, tile_size: int = 64, spec_path: Path 
         "tiles": pieces,
         "artifacts": {p.relative_to(output).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts},
     }
-    (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 

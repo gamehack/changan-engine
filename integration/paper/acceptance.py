@@ -33,7 +33,7 @@ def run(root, mode, expected, heap):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
-    p.add_argument("--mode", choices=("all", "negative", "import", "verify"), default="all")
+    p.add_argument("--mode", choices=("all", "negative", "import", "verify", "delta"), default="all")
     p.add_argument("--heap-mib", type=int, choices=(1024, 1152, 1536, 2048, 3072), default=1536)
     args = p.parse_args()
     root = args.root.resolve()
@@ -49,6 +49,8 @@ def main():
         run(root, "negative", "EXPECTED_MISMATCH", args.heap_mib)
     if args.mode in ("all", "import"):
         run(root, "import", "PASS blocks=2097152 mismatches=0", args.heap_mib)
+    if args.mode=="delta":
+        run(root, "delta", "PASS blocks=2097152 mismatches=0", args.heap_mib)
     if args.mode in ("all", "verify"):
         run(root, "verify", "PASS blocks=2097152 mismatches=0", args.heap_mib)
     print("P3 completed:", args.mode)

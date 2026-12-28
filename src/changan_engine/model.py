@@ -15,8 +15,11 @@ class Courtyard:
     width: int = 56
     depth: int = 56
     orientation: str = "south"
+    roof_pitch_percent: int = 55
 
     def validate(self, width: int, length: int) -> None:
+        if type(self.roof_pitch_percent) is not int or not 20 <= self.roof_pitch_percent <= 80:
+            raise ValueError("Roof pitch percent must be an integer between 20 and 80")
         if self.orientation != "south":
             raise ValueError("MVP grammar supports south-facing compounds only")
         if min(self.width, self.depth) < 32 or self.width % 2 or self.depth % 2:
@@ -49,6 +52,8 @@ class CitySpec:
             raise ValueError("Unsupported synthetic world dimensions")
         if self.height < 24 or self.ground_y < 3 or self.ground_y + 15 >= self.height:
             raise ValueError("Insufficient build height")
+        if self.wall_height < 1 or self.ground_y + self.wall_height + 3 > self.height:
+            raise ValueError("Wall height exceeds scene")
         if self.wall_inset < 12 or self.road_width < 6 or self.road_width % 2:
             raise ValueError("Invalid street or wall widths")
         if self.wall_inset >= min(self.width, self.length) // 3:
@@ -57,13 +62,16 @@ class CitySpec:
             raise ValueError("At least one courtyard required")
         for compound in self.courtyards:
             compound.validate(self.width, self.length)
+            max_rise = round(((compound.width - 19) // 2) * compound.roof_pitch_percent / 100)
+            if self.ground_y + 8 + max_rise >= self.height:
+                raise ValueError("Compound roof height exceeds scene")
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
 def save_spec(spec: CitySpec, target: Path) -> None:
-    target.write_text(json.dumps(spec.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(spec.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
 def read_spec(path: Path) -> CitySpec:
