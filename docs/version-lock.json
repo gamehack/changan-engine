@@ -1,0 +1,50 @@
+{
+  "python": "3.12.13",
+  "java": "Microsoft OpenJDK 25.0.5.1+2-LTS",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 PRO 6850HS",
+  "ram_gib": 15.31,
+  "minecraft": "Java 26.3",
+  "data_version": 5023,
+  "hmcl": "3.17.3",
+  "fixture": "D_SYNTHETIC_FIXTURE",
+  "compiler_commit": "0e2731691623e37b32b768e8bc143324afe3cab8",
+  "packages": {
+    "pytest": "9.2.0",
+    "pluggy": "1.7.0",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "colorama": "0.4.6",
+    "pygments": "2.21.1"
+  },
+  "artifacts": [
+    {
+      "name": "paper-26.3-278.jar",
+      "version": "26.3 build 278",
+      "digest_algorithm": "sha256",
+      "digest": "4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80",
+      "bytes": 55330203
+    },
+    {
+      "name": "worldedit-bukkit-7.4.6.jar",
+      "version": "7.4.6",
+      "digest_algorithm": "sha512",
+      "digest": "1fe3975132857093f971fed9efc601299bfa76fa7885f52a542fee41e7a0165ca9cb3cbcf5ae244474887d774d650b0db6f8f79aa80f98b245dea44f1c1b4152",
+      "bytes": 7870216
+    },
+    {
+      "name": "FastAsyncWorldEdit-Paper-2.16.3.jar",
+      "version": "2.16.3",
+      "digest_algorithm": "sha512",
+      "digest": "bb133e5cf1ecac8c6044d35e349e8d6536179b2f53c6bc4193df5643f1a1bcfc98e35226f5c718a753b89ad01f9bed1e3e2a3f903ed4fb34c39f9b1232f3bdde",
+      "bytes": 15214397
+    },
+    {
+      "name": "changan-p3-adapter.jar",
+      "version": "P4 adapter, exact P6-tested copy",
+      "digest_algorithm": "sha256",
+      "digest": "57c71a380f20bb1960d03fd79b57d3e3f6fe30680e3c2d5fa7e1c8cc440d2d99",
+      "bytes": 8152
+    }
+  ]
+}

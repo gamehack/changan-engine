@@ -4,7 +4,7 @@ param(
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $root=(Resolve-Path $Root).Path
-if((Split-Path $root -Leaf) -notin @('changan-test','changan-test-fawe','changan-test-p4')){throw 'Only isolated fixture directories are supported'}
+if((Split-Path $root -Leaf) -notin @('changan-test','changan-test-fawe','changan-test-p4','changan-test-p6')){throw 'Only isolated fixture directories are supported'}
 $props=Get-Content (Join-Path $root 'server.properties')
 foreach($line in 'server-ip=127.0.0.1','server-port=25575','online-mode=true','level-name=changan-fixture','enable-rcon=false'){
     if($line -notin $props){throw "Missing required isolation property: $line"}
