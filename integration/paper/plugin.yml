@@ -1,0 +1,6 @@
+name: ChanganP3Adapter
+version: 0.1.0
+main: org.qjai.changan.p3.P3Adapter
+api-version: '26.3'
+depend: [WorldEdit]
+description: Isolated Changan P3 integration test only

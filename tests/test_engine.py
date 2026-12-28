@@ -104,3 +104,9 @@ def test_invalid_spec():
         CitySpec(width=64).validate()
     with pytest.raises(ValueError):
         CitySpec(classification='A_ARCHAEOLOGICAL').validate()
+
+def test_manifest_paths_are_platform_independent(tmp_path):
+    manifest = build(tmp_path / "artifact", 5023)
+    assert "tiles/tile_x0000_z0000.schem" in manifest["artifacts"]
+    assert all("\\" not in key for key in manifest["artifacts"])
+    assert manifest["data_version"] == 5023
