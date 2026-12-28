@@ -6,6 +6,7 @@ import io
 import json
 import struct
 import zlib
+from collections import Counter
 
 def parse(raw):
     f=io.BytesIO(raw)
@@ -39,16 +40,18 @@ def parse(raw):
     assert not f.read(1)
     return result
 
-def verify(root):
+def verify(root, world=None, report_differences=False):
     expected=(root/"p3-fixture"/"expected.bin").read_bytes()
     palette=(root/"p3-fixture"/"palette.txt").read_text().splitlines()
     assert len(expected)==256*256*32
-    world=root/"changan-fixture"
+    world=world if world is not None else root/"changan-fixture"
     level=parse(gzip.decompress((world/"level.dat").read_bytes()))
     assert level["Data"]["DataVersion"]==5023
     candidates=[world/"region"/"r.0.0.mca",world/"dimensions"/"minecraft"/"overworld"/"region"/"r.0.0.mca"]
     region=next(p for p in candidates if p.is_file())
     checked=0
+    diffs=Counter()
+    samples=[]
     with region.open("rb") as f:
         header=f.read(8192)
         assert len(header)==8192
@@ -84,12 +87,18 @@ def verify(root):
                         pid=(words[j//per]>>((j%per)*bits))&((1<<bits)-1) if words else 0
                         got=names[pid]
                         want=palette[expected[index]]
-                        assert got==want, (cx*16+x,sy*16+y,cz*16+z,got,want)
+                        if got!=want:
+                            detail=(cx*16+x,sy*16+y,cz*16+z,got,want)
+                            if not report_differences: raise AssertionError(detail)
+                            diffs[(want,got)]+=1
+                            if len(samples)<10: samples.append(detail)
                         checked+=1
-    return {"data_version":5023,"chunks":256,"blocks":checked,"mismatches":0,"region":str(region.relative_to(world))}
+    return {"data_version":5023,"chunks":256,"blocks":checked,"mismatches":sum(diffs.values()),"changes":{f"{old} -> {new}":n for (old,new),n in diffs.items()},"samples":samples,"region":str(region.relative_to(world))}
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("root",type=Path)
+    p.add_argument("--world",type=Path)
+    p.add_argument("--report-differences",action="store_true")
     args=p.parse_args()
-    result=verify(args.root)
+    result=verify(args.root,args.world,args.report_differences)
     print(json.dumps(result,indent=2))
