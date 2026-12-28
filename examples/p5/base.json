@@ -1,0 +1,45 @@
+{
+  "width": 256,
+  "length": 256,
+  "height": 32,
+  "ground_y": 4,
+  "wall_inset": 24,
+  "road_width": 12,
+  "wall_height": 5,
+  "seed": 108,
+  "classification": "D_SYNTHETIC_FIXTURE",
+  "courtyards": [
+    {
+      "center_x": 79,
+      "center_z": 79,
+      "width": 56,
+      "depth": 56,
+      "orientation": "south",
+      "roof_pitch_percent": 55
+    },
+    {
+      "center_x": 177,
+      "center_z": 79,
+      "width": 56,
+      "depth": 56,
+      "orientation": "south",
+      "roof_pitch_percent": 55
+    },
+    {
+      "center_x": 79,
+      "center_z": 177,
+      "width": 56,
+      "depth": 56,
+      "orientation": "south",
+      "roof_pitch_percent": 55
+    },
+    {
+      "center_x": 177,
+      "center_z": 177,
+      "width": 56,
+      "depth": 56,
+      "orientation": "south",
+      "roof_pitch_percent": 55
+    }
+  ]
+}

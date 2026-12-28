@@ -1,0 +1,14 @@
+{
+  "schema": "changan-proposal-v1",
+  "classification": "D_SYNTHETIC_FIXTURE",
+  "base_sha256": "3981dbe761e17579fca0c82daeea648b662494f751820151656a26a0e1f1e191",
+  "evidence_sha256": "07387ba77e1e974b5a80b5120116add1c66570bb8cacc9a6870c54684cb7eb7f",
+  "change": {
+    "op": "set_roof_pitch",
+    "target": 0,
+    "value": 45,
+    "evidence_ids": [
+      "S1"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"classification":"D_SYNTHETIC_FIXTURE","records":[{"epoch":"synthetic","grade":"D","id":"S1","max":70,"min":40,"page":"1","parameter":"roof_pitch_percent","source":"P5 synthetic engineering brief (not a historical source)","target":0,"unit":"percent"}],"schema":"changan-evidence-v1"}

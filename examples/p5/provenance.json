@@ -1,0 +1,35 @@
+{
+  "schema": "changan-ai-capture-v1",
+  "classification": "D_SYNTHETIC_FIXTURE",
+  "records": [
+    {
+      "turn": 1,
+      "provider": "OpenAI Dot (current conversation, manually handed off to CLI)",
+      "model_id": null,
+      "sampling_parameters": null,
+      "capture_mode": "AI-authored structured candidate; no separate API call; no model inference in compiler",
+      "captured_at_utc": "2026-12-28T14:32:55.188710+00:00",
+      "input_file": "prompt-1.txt",
+      "input_sha256": "3d42572dea9d85a2f1460f1b7532a0b7c5c6484a773faa8b7a9a2fb7faef61a5",
+      "output_file": "proposal-1.json",
+      "output_sha256": "132a2c4be2839f1016c6da658d92c4a7bcbb938c4fead1146f07d6593e00413b",
+      "feedback_file": "feedback-1.json",
+      "feedback_sha256": "4fa647ac234cb8ae1ca856d6c76ec67dcc9d646a591545fabc8497276772b363"
+    },
+    {
+      "turn": 2,
+      "provider": "OpenAI Dot (current conversation, manually handed off to CLI)",
+      "model_id": null,
+      "sampling_parameters": null,
+      "capture_mode": "AI-authored structured candidate; no separate API call; no model inference in compiler",
+      "captured_at_utc": "2026-12-28T14:33:10.379536+00:00",
+      "input_file": "prompt-2.txt",
+      "input_sha256": "90ba33770b490e4a625ede3f1a70824717d1ed70540b9e3ad3d44297ebf1db9d",
+      "output_file": "proposal-2.json",
+      "output_sha256": "12980c6fd79c096dc7639bc3b35ce40f346c8d7f99bcd2e2c176c05cf46d45ea",
+      "feedback_file": "feedback-2.json",
+      "feedback_sha256": "4f06433dfa6c3b0d7e4945da24a04dd0ad7cff48f7a71a6ff4066e2e8d43aafd"
+    }
+  ],
+  "note": "Exact model version and sampling settings are not exposed by the chat surface. Replay consumes saved JSON only."
+}
