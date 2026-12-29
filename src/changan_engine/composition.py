@@ -82,7 +82,22 @@ def auto_place(h,r,requests,max_grade=4,step=4):
         results.append(best[1])
     return tuple(results)
 
-def apply_layout(h,r,placements,cx,cz):
+def footprint_mask(h,placements):
+    mask=np.zeros(h.shape,dtype=bool)
+    for p in placements:
+        t._check(p.x>=0 and p.z>=0 and p.x+p.width<=h.shape[1] and p.z+p.depth<=h.shape[0],"Invalid placement footprint")
+        part=mask[p.z:p.z+p.depth,p.x:p.x+p.width]
+        t._check(not part.any(),"Placement footprint collision")
+        part[:]=True
+    return mask
+
+def _validate_roads(h,r,placements,roads):
+    if roads is not None:
+        t._check(isinstance(roads,np.ndarray) and roads.shape==h.shape and roads.dtype==np.bool_,"Invalid road mask")
+        t._check(not np.any(roads&((r!=0)|footprint_mask(h,placements))),"Invalid road intersection")
+
+def apply_layout(h,r,placements,cx,cz,roads=None):
+    placements=tuple(placements);_validate_roads(h,r,placements,roads)
     x,z=cx*16,cz*16
     hh=h[z:z+16,x:x+16];rr=r[z:z+16,x:x+16]
     t._validate_columns(hh,rr,True)
@@ -103,6 +118,10 @@ def apply_layout(h,r,placements,cx,cz):
             if top<floor:view[top:floor,zz,xx]=3
         view[floor:]=0
         view[floor:floor+p.height]=a[:,az-p.z:bz-p.z,ax-p.x:bx-p.x]
+    if roads is not None:
+        road=roads[z:z+16,x:x+16]
+        zz,xx=np.where(road)
+        v[(hh[zz,xx]-t.MIN_Y).astype(int),zz,xx]=PALETTE.index("minecraft:gravel")
     return v
 
 def _encode(cx,cz,v):
@@ -118,8 +137,9 @@ def _encode(cx,cz,v):
     ht=_compound('Heightmaps',[t._long_array(k,hm) for k in ('MOTION_BLOCKING','MOTION_BLOCKING_NO_LEAVES','WORLD_SURFACE','OCEAN_FLOOR')])
     return _compound('',[_int('DataVersion',t.DATA_VERSION),_int('xPos',cx),_int('zPos',cz),_int('yPos',-4),_string('Status','minecraft:full'),t._long('LastUpdate',0),t._long('InhabitedTime',0),t._byte('isLightOn',0),t._list('sections',10,sections),ht,t._list('PostProcessing',9,[b'\x02\x00\x00\x00\x00']*24),t._list('block_entities',10,[]),t._list('block_ticks',10,[]),t._list('fluid_ticks',10,[]),_compound('structures',[_compound('References',[]),_compound('starts',[])])])
 
-def compile_chunks(h,r,placements,origin=(0,0),previous=None):
-    t._validate_columns(h,r)
+def compile_chunks(h,r,placements,origin=(0,0),previous=None,roads=None):
+    placements=tuple(placements)
+    t._validate_columns(h,r);_validate_roads(h,r,placements,roads)
     t._check(len(origin)==2 and all(type(i) is int for i in origin),"Invalid chunk origin")
     previous=previous or {};out={};reused=0
     for cz in range(h.shape[0]//16):
@@ -131,10 +151,12 @@ def compile_chunks(h,r,placements,origin=(0,0),previous=None):
             key=hashlib.sha256(b'M23-v1'+struct.pack('>ii',gx,gz)+hh.astype('<i2').tobytes()+rr.astype('u1').tobytes())
             for p in parts:
                 key.update(struct.pack('>7i',p.x,p.z,p.floor,*p.shape,p.angle));key.update(p.blocks)
+            has_road=roads is not None and roads[cz*16:(cz+1)*16,cx*16:(cx+1)*16].any()
+            if has_road:key.update(b'M24-road'+roads[cz*16:(cz+1)*16,cx*16:(cx+1)*16].astype('u1').tobytes())
             fingerprint=key.hexdigest();old=previous.get((gx,gz))
             if old and old[0]==fingerprint and hashlib.sha256(old[2]).hexdigest()==old[1]:
                 out[gx,gz]=old;reused+=1;continue
-            raw=_encode(gx,gz,apply_layout(h,r,parts,cx,cz)) if parts else t.encode_chunk(gx,gz,hh,rr)
+            raw=_encode(gx,gz,apply_layout(h,r,parts,cx,cz,roads=roads)) if parts or has_road else t.encode_chunk(gx,gz,hh,rr)
             out[gx,gz]=(fingerprint,hashlib.sha256(raw).hexdigest(),raw)
     return out,{"chunks":len(out),"compiled":len(out)-reused,"reused":reused}
 
