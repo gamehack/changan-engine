@@ -47,7 +47,7 @@ for c in plans:
  model=next(data for x0,z0,x1,z1,y,data in index[cx//16,cz//16] if (x0,z0,x1,z1)==(u,v,U,V))
  assert not model[1:3,-6:,cx-u-1:cx-u+2].any()
 assert len({c['id'] for c in plans})==len(plans)
-files=sorted((src/rel).glob('*.mca'));sourcehashes={f.relative_to(src).as_posix():sha(f) for f in src.rglob('*') if f.is_file()}
+files=sorted((src/rel).glob('*.mca'),key=lambda f:(tuple(map(int,f.name[2:-4].split('.'))) not in region_index,f.name));sourcehashes={f.relative_to(src).as_posix():sha(f) for f in src.rglob('*') if f.is_file()}
 for name,props in acc['regions'].items():assert sourcehashes[(rel/name).as_posix()]==props['sha256']
 start=time.time();limit=int(sys.argv[1]) if len(sys.argv)>1 else len(files)
 for f in files:
@@ -95,3 +95,4 @@ if len(done)==len(files):
  result={'classification':'PRIVATE_PROCEDURAL_CITY_ALPHA','historical_ready':False,'origin':None,'courts':len(plans),'types':dict(counts),'chunks':n,'changed_chunks':sum(v['changed_chunks'] for v in done.values()),'changed_blocks':sum(v['changed_blocks'] for v in done.values()),'regions':done,'source_files_unchanged':len(sourcehashes),'entrance_corridors_checked':len(plans),'spawn':acc['spawn'],'grid':grid}
  (p/'acceptance.json').write_text(json.dumps(result,indent=2))
  print('COMPLETE',len(plans),counts,n,result['changed_chunks'],result['changed_blocks'],flush=True)
+
