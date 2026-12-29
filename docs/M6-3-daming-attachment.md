@@ -1,0 +1,9 @@
+# M6.3 — Reversible northern attachment (private candidate)
+
+The unapproved local M6.1 city and M6.2 southern Daming study remain independent sources. Modern GIS reference differences in UTM49N are 2370.321m east and 8426.176m north between reported Danfeng and Mingde site reference points. This is not a surveyed historical control pair. Candidate offsets are (2368,-32)m (whole chunks); retaining the complete gate roof and 15m of pedestrian apron. City-axis north displacement is 8684m, inconsistent with the modern diagnostic by 257.824m. No global registration is accepted.
+
+The added 7700 chunks occupy only z<0, source south apron 300 chunks excluded. All 340 original city region hashes and 16 Daming source region hashes remain identical. All added chunk payloads match the source exactly when coordinate tags are reversed. 120 clear seam columns, five passages and four seam/city points form one walkable component. These are geometric engineering tests, not evidence that the real ancient streets were placed here. The candidate only adds a rectangular southern palace sample; full palace extent, outer wall and terrain are still unknown. World border includes both generated areas; ungenerated corners remain unvalidated.
+
+Paper 26.3 build 278: 437 actual block checks in 50 chunks across all 12 new regions plus original city, repeated after restart; two clean exits. New HMCL save 356 files hash-matched; actual client rendering still unverified. No official server changes. All 379 unit tests passed. Candidate delta must be applied to a copy of M6.1, never to a live or original world.
+
+Source: He Suili, 2025, https://www.dpm.org.cn/journal/370886.html; Shaanxi Gazetteer https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsz/szdylpdf/201404/P020240923623109161543.pdf#page=110. GIS diagnostic reference coordinates trace to M1.2; not qualified historical measurements.
