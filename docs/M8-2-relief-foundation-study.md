@@ -1,0 +1,9 @@
+# M8.2 — Modern relative relief experiment, one complete harder-slope ward
+
+Select E5-10 (立政坊 candidate) from the 99 synthetic residential wards, because its diagnostic modern filtered elevation span was largest in a 20m sampling pass (about 29.69m). This is not evidence of historic ward heights. Instead of an arbitrary 512m truncation, use contiguous 1136×560m chunk-aligned coverage with all 171 court modules and four gates. The entire M7.2 base remains byte-identical (356 files).
+
+Use the M8.1 low-envelope modern DSM relative to the median 443.0502m, bilinear interpolation, and rigid flat constraints for complete building footprints/gate structures, blended over 10m. The output is a 1m/block relative terrain height [-12,+18] around the previous floor, 30m range, maximum correction to envelope 1.640m. Adjacent integer step <=1, 175 flat pads, 24,278 existing road center points with 2-block head clearance. Full-block steps may require normal Minecraft jumping; no real-world road-grade claim. Ward boundary wall is terrain-following; all individual court and gate models flat.
+
+Independent read-back compares every old M7.2 block column and new output's individually translated above-ground material stack across all 2485 chunks/6 regions, including all bedrock/stone/dirt and air, height maps. Zero discrepancies, 244,285,440 logical blocks; 2,544,640 heightmap values. Actual model is a separate private study; modern DSM includes buildings and vegetation and filtered DSM is not surveyed DTM. Source attribution included with downloadable archive.
+
+Paper first attempt log-parser escaped word-boundary as backspace; actual output present but harness timed out. Corrected parser and reran isolated copy: two complete rounds, 979 actual block checks in 344 sampled chunks, all six regions, clean exits. 386 local tests passed; 10 HMCL files hash-matched; game client not opened for this candidate.
