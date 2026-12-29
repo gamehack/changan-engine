@@ -104,7 +104,7 @@ def compile_anvil_tiles(tiles,previous=None):
     from .composition import _encode,MODULE_MAP
     old=previous or {};out={};reused=0
     for k,(h,raw) in sorted(tiles.items()):
-        check(type(k) is tuple and len(k)==2 and all(type(v) is int and 0<=v<32 for v in k),"Invalid local chunk coordinate")
+        check(type(k) is tuple and len(k)==2 and all(type(v) is int and 0<=v<2048 for v in k),"Invalid local chunk coordinate")
         check(type(raw) is bytes and len(raw)==8192 and hashlib.sha256(raw).hexdigest()==h,"Invalid semantic tile digest")
         a=np.frombuffer(raw,dtype=np.uint8).reshape(32,16,16)
         check(a.max()<len(MODULE_MAP) and np.all(a[0]!=AIR),"Invalid semantic palette or floor")
