@@ -11,7 +11,8 @@ license = {text = "Apache-2.0"}
 authors = [{name="gamehack"}]
 
 [project.optional-dependencies]
-test = ["pytest>=8,<10", "pyproj==3.7.1", "shapely==2.1.2"]
+test = ["pytest>=8,<10", "pyproj==3.7.1", "shapely==2.1.2", "Pillow>=10,<14"]
+image = ["Pillow>=10,<14"]
 gis = ["pyproj==3.7.1", "shapely==2.1.2"]
 
 [project.scripts]
