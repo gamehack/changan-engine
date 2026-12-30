@@ -114,7 +114,7 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
     depth=14+(variant%3)*2
     house=6+(kind%3)
     if name=="warehouse":house=9
-    ywall=13+(variant%2)
+    ywall=12+(variant%2)
     roofbase=ywall+1
     timber=("stripped_spruce_log","stripped_dark_oak_log","stripped_oak_log")[variant%3]
     roof=("deepslate_tile","deepslate_brick","polished_blackstone_brick")[variant%3]
@@ -130,14 +130,18 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
         lot[y0:y1,d0:d1,u0:u1]=pal.id(block)
     def block(u,d,y,name):fill(u,d,y,u+1,d+1,y+1,name)
     # Veranda, threshold, earthen yard, masonry footings and interior floor.
-    fill(0,0,8,w,house,9,"smooth_sandstone")
+    fill(0,0,8,w,house,9,"packed_mud" if variant%3 else "mud_bricks")
     fill(1,1,8,w-1,house-1,9,"spruce_planks" if kind%2 else "packed_mud")
     # Uprights and wall panel infill. Front intentionally open, with a broad doorway.
     for u in (0,w-1):
         fill(u,1,9,u+1,house, ywall,wall)
+        # Earthen wall infill framed by timber sill/rail and posts.
+        fill(u,1,9,u+1,house,10,"mud_bricks")
+        fill(u,1,ywall-1,u+1,house,ywall,"stripped_spruce_log")
         for d in (1,house-1):fill(u,d,9,u+1,d+1,roofbase,timber)
         if house>=7:
             fill(u,3,10,u+1,4,12,"spruce_fence")
+            if house>=8:fill(u,5,10,u+1,6,12,"spruce_fence")
     for u in range(w):
         if u not in (back_open,):
             fill(u,house-1,9,u+1,house,ywall,wall)
@@ -165,20 +169,32 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
     if w>5 and display_u!=back_open:
         block(display_u,0,9,"spruce_planks")
         block(display_u,0,10,goods[(variant+2)%3])
-    # Longitudinal two-slope tiled roof with lower slab eaves, stair slopes and ridge.
-    # Curve achieved by alternating half-block lift and stair bands. No royal roof.
-    for d in range(0,house+1):
-        dist=min(d,house-d);y=roofbase+dist//2
-        if d==0 or d==house:
-            top=_state(roof+"_slab",type="bottom",waterlogged="false")
-        elif d==house//2 and house%2==0:top=_state(roof+"_slab",type="top",waterlogged="false")
-        elif dist%2:top=_state(roof+"_stairs",facing=inward if d<house/2 else forward,half="bottom",shape="straight",waterlogged="false")
-        else:top=_state(roof+"_slab",type="bottom",waterlogged="false")
-        fill(0,d,y,w,d+1,y+1,top)
-        if y>roofbase:fill(0,d,roofbase,1,d+1,y,wall);fill(w-1,d,roofbase,w,d+1,y,wall)
-    # Ridge line without out-of-scale decoration; varied exposed-beam profile.
-    fill(0,house//2,roofbase+house//4+1,w,house//2+1,roofbase+house//4+2,
-         _state(roof+"_slab",type="bottom",waterlogged="false"))
+    # Two distinct structural ridge directions, with stepped ends, eaves and wall infill.
+    perpendicular=w>=8 and variant%3==0
+    roof_orientation="perpendicular" if perpendicular else "parallel"
+    if perpendicular:
+        pos="east" if side in ("north","south") else "south"
+        neg="west" if side in ("north","south") else "north"
+        for u in range(w):
+            dist=min(u,w-1-u);y=roofbase+dist//2
+            if u in (0,w-1) or u==w//2:top=_state(roof+"_slab",type="bottom",waterlogged="false")
+            elif dist%2:top=_state(roof+"_stairs",facing=pos if u<w/2 else neg,half="bottom",shape="straight",waterlogged="false")
+            else:top=_state(roof+"_slab",type="top",waterlogged="false")
+            fill(u,0,y,u+1,house+1,y+1,top)
+            if y>roofbase:
+                fill(u,1,roofbase,u+1,2,y,wall);fill(u,house-1,roofbase,u+1,house,y,wall)
+        r=roofbase+(w-1)//4
+        fill(w//2,0,r,w//2+1,house+1,r+1,_state(roof+"_slab",type="double",waterlogged="false"))
+    else:
+        for d in range(0,house+1):
+            dist=min(d,house-d);y=roofbase+dist//2
+            if d==0 or d==house:top=_state(roof+"_slab",type="bottom",waterlogged="false")
+            elif d==house//2 and house%2==0:top=_state(roof+"_slab",type="top",waterlogged="false")
+            elif dist%2:top=_state(roof+"_stairs",facing=inward if d<house/2 else forward,half="bottom",shape="straight",waterlogged="false")
+            else:top=_state(roof+"_slab",type="top",waterlogged="false")
+            fill(0,d,y,w,d+1,y+1,top)
+            if y>roofbase:fill(0,d,roofbase,1,d+1,y,wall);fill(w-1,d,roofbase,w,d+1,y,wall)
+        fill(0,house//2,roofbase+house//4,w,house//2+1,roofbase+house//4+1,_state(roof+"_slab",type="double",waterlogged="false"))
     # Counter on one side. Player route from façade through shop to yard remains unobstructed.
     cu=1 if variant%2==0 else w-2
     for d in range(2,min(house-1,5)):
@@ -210,13 +226,20 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
         for d in range(depth-3,depth-1):
             block(cu,d,9,"barrel")
         if w>=7:block(ou,depth-3,9,"spruce_planks")
-    # Decorative rear shed cover, open on front; central passage stays open.
+    # Supported secondary lean-to: pair of beams and four visible corner uprights.
+    # No airborne strip detached from its rear yard walls.
     if w>=8 and variant%3!=0:
-        for u in (0,1,w-2,w-1):
+        side_left=variant%2==0
+        u0=0 if side_left else w-2
+        u1=u0+2
+        for u in (u0,u1-1):
+            for d in (depth-4,depth-1):
+                fill(u,d,9,u+1,d+1,13,timber)
+            fill(u,depth-4,12,u+1,depth,13,"dark_oak_planks")
             for d in range(depth-4,depth):
                 block(u,d,13,_state(roof+"_slab",type="bottom",waterlogged="false"))
-        for u in (0,w-1):
-            fill(u,depth-4,11,u+1,depth-3,13,timber)
+        fill(u0,depth-4,12,u1,depth-3,13,"dark_oak_planks")
+        fill(u0,depth-1,12,u1,depth,13,"dark_oak_planks")
     sig=hashlib.sha256(lot.tobytes()+str((side,kind,variant)).encode()).hexdigest()
     route=[]
     for d in range(depth+1):
@@ -228,7 +251,7 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
         x,z=_transform(side,back_open,d,start,front)
         assert a[9,z,x]==a[10,z,x]==0 and a[8,z,x]!=0,(name,side,d,back_open)
         route.append([x,z])
-    return dict(kind=name,width=w,depth=depth,side=side,front=[start,front],route=route,signature=sig,grade="D",interior=True)
+    return dict(kind=name,width=w,depth=depth,side=side,front=[start,front],route=route,signature=sig,grade="D",interior=True,roof_orientation=roof_orientation)
 
 
 def _service_courts(a,pal,shops):
@@ -244,22 +267,35 @@ def _service_courts(a,pal,shops):
             a[y0:y1,min(z,Z):max(z,Z)+1,min(x,X):max(x,X)+1]=pal.id(block)
         def one(u,v,y,b):fill(u,v,y,u+1,v+1,y+1,b)
         def shed(u,v,w,d,roof,wall,open_front=True):
-            # Continuous post/beam construction, grey tile gable, open loading side.
-            fill(u,v,8,u+w,v+d,9,"smooth_sandstone")
+            # Two/three timber bays with visible posts and windows; roof is truly supported.
+            fill(u,v,8,u+w,v+d,9,"mud_bricks")
+            fill(u+1,v+1,8,u+w-1,v+d-1,9,"spruce_planks")
+            base=13
             for x in (u,u+w-1):
-                for z in (v,v+d-1):fill(x,z,9,x+1,z+1,14,"stripped_spruce_log")
                 fill(x,v+1,9,x+1,v+d-1,12,wall)
-            fill(u,v,13,u+w,v+1,14,"dark_oak_planks")
-            fill(u,v+d-1,9,u+w,v+d,13,wall)
+                fill(x,v+1,9,x+1,v+d-1,10,"mud_bricks")
+                fill(x,v,12,x+1,v+d,13,"stripped_spruce_log")
+                for z in (v,v+d//2,v+d-1):fill(x,z,9,x+1,z+1,base,"stripped_spruce_log")
+                for z in (v+2,v+d-3):fill(x,z,10,x+1,z+1,12,"spruce_fence")
+            for z in (v,v+d-1):fill(u,z,12,u+w,z+1,13,"dark_oak_planks")
+            fill(u,v+d-1,9,u+w,v+d,12,wall)
+            fill(u,v+d-1,9,u+w,v+d,10,"mud_bricks")
+            for x in (u,u+w//2,u+w-1):fill(x,v+d-1,9,x+1,v+d,base,"stripped_spruce_log")
+            for x in (u+2,u+w-3):fill(x,v+d-1,10,x+1,v+d,12,"spruce_fence")
+            for x in (u,u+w//2-2,u+w-1):
+                fill(x,v,9,x+1,v+1,base,"stripped_spruce_log")
+                one(x,v,9,"chiseled_stone_bricks")
             if not open_front:
                 fill(u,v,9,u+w,v+1,12,wall)
                 fill(u+w//2,v,9,u+w//2+1,v+1,12,"air")
             f="south" if mz else "north";b="north" if mz else "south"
             for dz in range(d):
-                dist=min(dz,d-1-dz);y=14+dist//2
-                block=_state(roof+"_slab",type="bottom",waterlogged="false") if dz in (0,d-1) or dz==d//2 else _state(roof+"_stairs",facing=b if dz<d//2 else f,half="bottom",shape="straight",waterlogged="false")
+                dist=min(dz,d-1-dz);y=base+dist//2
+                block=_state(roof+"_slab",type="bottom",waterlogged="false") if dz in (0,d-1) else _state(roof+"_stairs",facing=b if dz<d//2 else f,half="bottom",shape="straight",waterlogged="false")
                 fill(u,v+dz,y,u+w,v+dz+1,y+1,block)
-            fill(u,v+d//2,14+(d//2)//2+1,u+w,v+d//2+1,15+(d//2)//2+1,_state(roof+"_slab",type="bottom",waterlogged="false"))
+                if y>base:fill(u,v+dz,base,u+1,v+dz+1,y,wall);fill(u+w-1,v+dz,base,u+w,v+dz+1,y,wall)
+            ridge=base+(d-1)//4
+            fill(u,v+d//2,ridge,u+w,v+d//2+1,ridge+1,_state(roof+"_slab",type="double",waterlogged="false"))
         # The courtyard is compact but has two independent 2m access routes.
         fill(3,3,8,31,31,9,"packed_mud")
         fill(15,3,8,18,34,9,"coarse_dirt")
@@ -278,6 +314,14 @@ def _service_courts(a,pal,shops):
             for u in (20,23,26):fill(u,23,9,u+2,26,11,"hay_block")
             fill(5,21,8,13,28,9,"mud_bricks")
             for u in (6,10):fill(u,23,9,u+2,25,11,"barrel")
+            # A distinct receiving platform and stacking racks in the former empty corner.
+            fill(20,5,8,29,13,9,"mud_bricks")
+            for u,v in ((21,6),(25,6),(22,10),(26,10)):
+                fill(u,v,9,u+2,v+2,10,"barrel")
+                if (u+v)%2:one(u,v,10,"hay_block")
+            for u in (20,28):
+                fill(u,5,9,u+1,6,11,"stripped_spruce_log")
+                fill(u,12,9,u+1,13,11,"stripped_spruce_log")
         elif i==1:
             shed(5,5,9,8,"deepslate_brick","light_gray_terracotta")
             for u in (6,9,12):
@@ -289,12 +333,17 @@ def _service_courts(a,pal,shops):
             fill(24,8,12,25,9,15,"bricks");fill(5,20,8,13,28,9,"packed_mud")
             for u in (6,9,12):one(u,23,9,"crafting_table");one(u,24,9,"terracotta")
             shed(20,21,8,7,"deepslate_tile","mud_bricks")
+            for u,v in ((6,21),(11,25),(23,25),(26,26)):one(u,v,9,"terracotta")
+            fill(20,5,8,29,13,9,"mud_bricks")
         elif i==2:
             shed(5,5,9,8,"deepslate_tile","yellow_terracotta")
             for u in (6,11):
                 one(u,7,9,"spruce_stairs");one(u,9,9,"oak_planks");one(u,11,9,"spruce_stairs")
             shed(20,5,9,8,"deepslate_brick","brown_terracotta")
             for u in (21,24,27):one(u,8,9,"barrel")
+            for u in (6,10,22,26):
+                one(u,13,9,"oak_planks")
+                one(u,12,9,"spruce_stairs")
             for u,v in ((8,23),(25,23)):
                 fill(u-1,v-1,8,u+2,v+2,9,"grass_block")
                 fill(u,v,9,u+1,v+1,13,"oak_log")
@@ -307,6 +356,9 @@ def _service_courts(a,pal,shops):
                 fill(u,v,9,u+1,v+1,11,color)
             shed(20,20,9,8,"deepslate_tile","white_terracotta")
             for u in (21,24,27):one(u,23,9,"cauldron");one(u,25,9,"barrel")
+            fill(20,5,8,29,13,9,"mud_bricks")
+            for u in (21,24,27):
+                one(u,7,9,"barrel");one(u,10,9,("red_wool","yellow_wool","white_wool")[u//3%3])
             for u in (6,9,12):
                 fill(u,21,9,u+1,22,13,"stripped_spruce_log");fill(u,26,9,u+1,27,13,"stripped_spruce_log")
                 fill(u,21,12,u+1,27,13,"spruce_fence")
@@ -342,6 +394,39 @@ def _service_courts(a,pal,shops):
     return records
 
 
+def _corner_stations(a,pal,shops):
+    """Four small candidate open stands, not claimed permanent shop locations."""
+    import numpy as np
+    blocked={tuple(p) for s in shops for p in s["route"]+s["service_route"]}
+    # Also preserve every threshold and gutter crossing.
+    for s in shops:
+        start,front=s["front"];w=s["width"]
+        blocked.update(_transform(s["side"],w//2,d,start,front) for d in range(-4,0))
+    records=[]
+    for i,(xlo,xhi,zlo,zhi) in enumerate(((36,53,36,53),(74,91,36,53),(36,53,74,91),(74,91,74,91))):
+        # At least one metre of empty space around the station. Prefer closest corner to crossing.
+        candidates=[]
+        for z in range(zlo+1,zhi-4):
+            for x in range(xlo+1,xhi-3):
+                if a[9:,z-1:z+5,x-1:x+4].any():continue
+                if any((X,Z) in blocked for X in range(x-1,x+4) for Z in range(z-1,z+5)):continue
+                if np.any(a[8,z:z+4,x:x+3]==0):continue
+                candidates.append((abs(x+1-64)+abs(z+2-64),x,z))
+        if not candidates:raise ValueError(("No safe corner station",i))
+        _,x,z=min(candidates)
+        # Three-by-four bay: one protected side counter, opposing two-metre walk strip.
+        for dx,dz in ((0,0),(0,3),(2,0),(2,3)):
+            a[9:12,z+dz,x+dx]=pal.id("stripped_spruce_log")
+        a[12,z:z+4,x:x+3]=pal.id(_state("spruce_slab",type="bottom",waterlogged="false"))
+        color=("brown_wool","white_wool","red_terracotta","yellow_wool")[i]
+        a[12,z+1:z+3,x+1]=pal.id(color)
+        a[9,z+1:z+3,x]=pal.id("spruce_planks")
+        a[10,z+1,x]=pal.id(("terracotta","hay_block","white_terracotta","barrel")[i])
+        a[8,z:z+4,x:x+3]=pal.id("mud_bricks")
+        records.append(dict(program=("ceramics stall","receiving stand","food stand","cloth stand")[i],bounds=[x,z,x+3,z+4],grade="D"))
+    return records
+
+
 def sample_scene():
     import numpy as np
     p=evidence_plan();pal=Palette()
@@ -349,10 +434,10 @@ def sample_scene():
     a[:8]=pal.id("dirt");a[8]=pal.id("packed_mud")
     def surface(z0,z1,x0,x1,block):a[8,z0:z1,x0:x1]=pal.id(block)
     # 16m-wide road core exact and unobstructed. Subtle wheel-worn strips.
-    surface(56,72,0,128,"coarse_dirt");surface(0,128,56,72,"coarse_dirt")
+    surface(56,72,0,128,"packed_mud");surface(0,128,56,72,"packed_mud")
     for k in (61,66):
-        surface(k,k+1,0,56,"packed_mud");surface(k,k+1,72,128,"packed_mud")
-        surface(0,56,k,k+1,"packed_mud");surface(72,128,k,k+1,"packed_mud")
+        surface(k,k+1,0,56,"dirt_path");surface(k,k+1,72,128,"dirt_path")
+        surface(0,56,k,k+1,"dirt_path");surface(72,128,k,k+1,"dirt_path")
     # Early timber-lined gutters: 1m rasterised channel outside core; mostly open.
     # Use dry channel sections (no uncontrolled flowing fluid), bridges at approach.
     for k in (54,73):
@@ -363,7 +448,7 @@ def sample_scene():
     # The vertical rows end before the horizontal lots to leave genuinely independent corner circulation.
     groups=[]
     for side,front in (("south",52),("north",75)):
-        for start in (5,77):
+        for start in (5,87):
             groups.append((side,start,front,[6,8,10,9]))
     for side,front in (("east",52),("west",75)):
         for start in (1,95):
@@ -384,10 +469,11 @@ def sample_scene():
                     a[8,z,x]=pal.id("spruce_planks" if x in (54,73) or z in (54,73) else "packed_mud")
             cur+=w+1;i+=1
     service_courts=_service_courts(a,pal,shops)
+    corner_stations=_corner_stations(a,pal,shops)
     # Service courts are differentiated, evidence-qualified candidate spaces.
     return a,tuple(pal.names),dict(classification="PRIVATE_WM1_CANDIDATE",historical_ready=False,absolute_origin=None,
          bounds=p["sample_bounds"],local_ground_y=68,volume_y0=60,shops=shops,
-         service_courts=service_courts,road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
+         service_courts=service_courts,corner_stations=corner_stations,road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
 
 
 

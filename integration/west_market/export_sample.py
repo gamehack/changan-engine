@@ -76,6 +76,11 @@ def generate(out,template):
     for c in m["service_courts"]:
         for x,z in c["walk_path"][::6]:
             points.extend([[x,68,z,palette[v[132,z,x]]],[x,69,z,"minecraft:air"]])
+    for c in m.get("corner_stations",[]):
+        x,z,X,Z=c["bounds"]
+        for y in (9,10,11,12):
+            points.append([x,y+60,z,palette[v[y+124,z,x]]])
+        points.extend([[x+1,69,z+1,"minecraft:air"],[x+1,70,z+1,"minecraft:air"]])
     props=[n for n in names if "[" in n]
     for n in sorted(props):
         k=palette.index(n);idx=np.argwhere(a==k)

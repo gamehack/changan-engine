@@ -82,3 +82,20 @@ def test_market_sample_back_network_and_distinct_courts():
     for c in m["service_courts"]:
         for x,z in c["walk_path"]:
             assert a[8,z,x]!=0 and a[9,z,x]==a[10,z,x]==0
+
+def test_sample_roof_forms_supported_and_corner_frontage_varied():
+    from changan_engine.west_market import sample_scene
+    import numpy as np
+    a,pal,m=sample_scene()
+    assert set(s["roof_orientation"] for s in m["shops"])=={"parallel","perpendicular"}
+    assert len(m["corner_stations"])==4
+    for s in m["corner_stations"]:
+        assert s["grade"]=="D"
+        x0,z0,x1,z1=s["bounds"]
+        assert not (x0<72 and x1>56) and not (z0<72 and z1>56)
+        assert a[9:13,z0:z1,x0:x1].any()
+    assert a[8,64,64]==pal.index("minecraft:packed_mud")
+    for s in m["shops"]:
+        assert s["roof_orientation"]=="parallel" or s["width"]>=8
+        for x,z in s["route"]+s["service_route"]:
+            assert a[9,z,x]==a[10,z,x]==0
