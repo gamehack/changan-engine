@@ -151,6 +151,20 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
     for u in range(1,w-1):
         if u!=back_open and u%2==variant%2:
             block(u,1,ywall-1,"spruce_fence")
+    # Exposed sill and bracket-like corbels at the columns; not temple-scale dougong.
+    for u in (0,w-1):
+        block(u,1,9,"chiseled_stone_bricks")
+        block(u,0,ywall-1,"dark_oak_planks")
+        block(u,0,ywall,"stripped_spruce_log")
+        block(u,1,ywall-2,"stripped_spruce_log")
+    for u in range(1,w-1):
+        if u!=back_open:
+            block(u,1,ywall,"stripped_dark_oak_log")
+    # Sheltered street-facing display outside the hall (at the veranda edge).
+    display_u=1 if variant%2==0 else w-2
+    if w>5 and display_u!=back_open:
+        block(display_u,0,9,"spruce_planks")
+        block(display_u,0,10,goods[(variant+2)%3])
     # Longitudinal two-slope tiled roof with lower slab eaves, stair slopes and ridge.
     # Curve achieved by alternating half-block lift and stair bands. No royal roof.
     for d in range(0,house+1):
@@ -217,6 +231,117 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
     return dict(kind=name,width=w,depth=depth,side=side,front=[start,front],route=route,signature=sig,grade="D",interior=True)
 
 
+def _service_courts(a,pal,shops):
+    """Four distinct inner-yard candidates; rear approaches remain traversable."""
+    import hashlib
+    names=("warehouse and receiving yard","ceramic preparation yard",
+           "merchant rest and covered storage","textile finishing yard")
+    records=[]
+    for i,(mx,mz) in enumerate(((False,False),(True,False),(False,True),(True,True))):
+        def pt(u,v):return (127-u if mx else u,127-v if mz else v)
+        def fill(u0,v0,y0,u1,v1,y1,block):
+            x,z=pt(u0,v0);X,Z=pt(u1-1,v1-1)
+            a[y0:y1,min(z,Z):max(z,Z)+1,min(x,X):max(x,X)+1]=pal.id(block)
+        def one(u,v,y,b):fill(u,v,y,u+1,v+1,y+1,b)
+        def shed(u,v,w,d,roof,wall,open_front=True):
+            # Continuous post/beam construction, grey tile gable, open loading side.
+            fill(u,v,8,u+w,v+d,9,"smooth_sandstone")
+            for x in (u,u+w-1):
+                for z in (v,v+d-1):fill(x,z,9,x+1,z+1,14,"stripped_spruce_log")
+                fill(x,v+1,9,x+1,v+d-1,12,wall)
+            fill(u,v,13,u+w,v+1,14,"dark_oak_planks")
+            fill(u,v+d-1,9,u+w,v+d,13,wall)
+            if not open_front:
+                fill(u,v,9,u+w,v+1,12,wall)
+                fill(u+w//2,v,9,u+w//2+1,v+1,12,"air")
+            f="south" if mz else "north";b="north" if mz else "south"
+            for dz in range(d):
+                dist=min(dz,d-1-dz);y=14+dist//2
+                block=_state(roof+"_slab",type="bottom",waterlogged="false") if dz in (0,d-1) or dz==d//2 else _state(roof+"_stairs",facing=b if dz<d//2 else f,half="bottom",shape="straight",waterlogged="false")
+                fill(u,v+dz,y,u+w,v+dz+1,y+1,block)
+            fill(u,v+d//2,14+(d//2)//2+1,u+w,v+d//2+1,15+(d//2)//2+1,_state(roof+"_slab",type="bottom",waterlogged="false"))
+        # The courtyard is compact but has two independent 2m access routes.
+        fill(3,3,8,31,31,9,"packed_mud")
+        fill(15,3,8,18,34,9,"coarse_dirt")
+        fill(3,15,8,34,18,9,"coarse_dirt")
+        for u in (3,30):
+            for v in range(3,31):
+                if v not in range(14,19):one(u,v,9,"mud_bricks")
+        for v in (3,30):
+            for u in range(3,31):
+                if u not in range(14,19):one(u,v,9,"mud_bricks")
+        if i==0:
+            shed(5,5,9,8,"deepslate_tile","packed_mud")
+            shed(19,20,10,8,"deepslate_brick","brown_terracotta")
+            for u in (6,8,10,12):
+                for v in (7,9,11):one(u,v,9,"barrel");one(u,v,10,"hay_block" if u%4 else "spruce_planks")
+            for u in (20,23,26):fill(u,23,9,u+2,26,11,"hay_block")
+            fill(5,21,8,13,28,9,"mud_bricks")
+            for u in (6,10):fill(u,23,9,u+2,25,11,"barrel")
+        elif i==1:
+            shed(5,5,9,8,"deepslate_brick","light_gray_terracotta")
+            for u in (6,9,12):
+                for v in (8,11):one(u,v,9,"terracotta");one(u,v,10,"flower_pot")
+            # Kiln-form comparative candidate, not a recorded exact kiln footprint.
+            for u in range(21,28):
+                for v in range(5,12):
+                    if (u-24)**2+(v-8)**2<=10:fill(u,v,9,u+1,v+1,12,"bricks")
+            fill(24,8,12,25,9,15,"bricks");fill(5,20,8,13,28,9,"packed_mud")
+            for u in (6,9,12):one(u,23,9,"crafting_table");one(u,24,9,"terracotta")
+            shed(20,21,8,7,"deepslate_tile","mud_bricks")
+        elif i==2:
+            shed(5,5,9,8,"deepslate_tile","yellow_terracotta")
+            for u in (6,11):
+                one(u,7,9,"spruce_stairs");one(u,9,9,"oak_planks");one(u,11,9,"spruce_stairs")
+            shed(20,5,9,8,"deepslate_brick","brown_terracotta")
+            for u in (21,24,27):one(u,8,9,"barrel")
+            for u,v in ((8,23),(25,23)):
+                fill(u-1,v-1,8,u+2,v+2,9,"grass_block")
+                fill(u,v,9,u+1,v+1,13,"oak_log")
+                fill(u-2,v-2,12,u+3,v+3,14,"oak_leaves")
+                fill(u-1,v-1,14,u+2,v+2,15,"oak_leaves")
+                one(u,v-2,9,"spruce_stairs")
+        else:
+            shed(5,5,9,8,"deepslate_brick","cyan_terracotta")
+            for u,v,color in ((6,7,"red_wool"),(8,10,"cyan_wool"),(11,8,"white_wool")):
+                fill(u,v,9,u+1,v+1,11,color)
+            shed(20,20,9,8,"deepslate_tile","white_terracotta")
+            for u in (21,24,27):one(u,23,9,"cauldron");one(u,25,9,"barrel")
+            for u in (6,9,12):
+                fill(u,21,9,u+1,22,13,"stripped_spruce_log");fill(u,26,9,u+1,27,13,"stripped_spruce_log")
+                fill(u,21,12,u+1,27,13,"spruce_fence")
+                fill(u,22,10,u+1,25,12,("red_wool","yellow_wool","cyan_wool")[u//3%3])
+        walk=[pt(16,v) for v in range(16,34)]+[pt(u,16) for u in range(17,34)]
+        assert all(a[9,z,x]==a[10,z,x]==0 for x,z in walk)
+        x,z=pt(3,3);X,Z=pt(30,30)
+        signature=hashlib.sha256(a[9:,min(z,Z):max(z,Z)+1,min(x,X):max(x,X)+1].tobytes()).hexdigest()
+        records.append(dict(program=names[i],grade="D",walk_path=walk,signature=signature,local_placement="illustrative; not a located AD750 property"))
+    # Connect each back door to the continuous ring of service passages.
+    for s in shops:
+        x,z=s["route"][-1];dx,dz={"south":(0,-1),"north":(0,1),"east":(-1,0),"west":(1,0)}[s["side"]]
+        target=33 if dx<0 or dz<0 else 94
+        route=[]
+        while (x if dx else z)!=target:
+            x+=dx;z+=dz
+            assert a[9,z,x]==a[10,z,x]==0,(s["id"],x,z)
+            a[8,z,x]=pal.id("coarse_dirt");route.append([x,z])
+        # Reach the shared side lane rather than stopping immediately outside the yard.
+        if dx:
+            end=16 if z<64 else 111
+            while z!=end:
+                z+=1 if end>z else -1
+                assert a[9,z,x]==a[10,z,x]==0,(s["id"],x,z)
+                a[8,z,x]=pal.id("coarse_dirt");route.append([x,z])
+        else:
+            end=16 if x<64 else 111
+            while x!=end:
+                x+=1 if end>x else -1
+                assert a[9,z,x]==a[10,z,x]==0,(s["id"],x,z)
+                a[8,z,x]=pal.id("coarse_dirt");route.append([x,z])
+        s["service_route"]=route
+    return records
+
+
 def sample_scene():
     import numpy as np
     p=evidence_plan();pal=Palette()
@@ -258,10 +383,11 @@ def sample_scene():
                 if 0<=x<128 and 0<=z<128 and not (56<=x<72 or 56<=z<72):
                     a[8,z,x]=pal.id("spruce_planks" if x in (54,73) or z in (54,73) else "packed_mud")
             cur+=w+1;i+=1
-    # Design a breathing layer of yard & alleys, not a second row of duplicate storefronts.
+    service_courts=_service_courts(a,pal,shops)
+    # Service courts are differentiated, evidence-qualified candidate spaces.
     return a,tuple(pal.names),dict(classification="PRIVATE_WM1_CANDIDATE",historical_ready=False,absolute_origin=None,
          bounds=p["sample_bounds"],local_ground_y=68,volume_y0=60,shops=shops,
-         road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
+         service_courts=service_courts,road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
 
 
 

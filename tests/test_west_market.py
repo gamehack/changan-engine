@@ -63,3 +63,22 @@ def test_stateful_palette_uses_nbt_compounds_not_bracket_resources():
     assert entries[0]=={"":"minecraft:air"}
     assert entries[1]=={"id":"minecraft:deepslate_tile_stairs","properties":{"facing":"north","half":"bottom","shape":"straight","waterlogged":"false"}}
 
+
+def test_market_sample_back_network_and_distinct_courts():
+    from changan_engine.west_market import sample_scene
+    import numpy as np
+    a,pal,m=sample_scene()
+    assert len(m["service_courts"])==4
+    assert len({c["program"] for c in m["service_courts"]})==4
+    assert all(c["signature"] for c in m["service_courts"])
+    assert len({c["signature"] for c in m["service_courts"]})==4
+    assert np.count_nonzero(a[9:,2:32,2:32])>100
+    for s in m["shops"]:
+        assert len(s["service_route"])>=2
+        path=s["route"]+s["service_route"]
+        for x,z in path:
+            assert a[8,z,x]!=0 and a[9,z,x]==a[10,z,x]==0
+        assert all(abs(x-X)+abs(z-Z)==1 for (x,z),(X,Z) in zip(path,path[1:]))
+    for c in m["service_courts"]:
+        for x,z in c["walk_path"]:
+            assert a[8,z,x]!=0 and a[9,z,x]==a[10,z,x]==0

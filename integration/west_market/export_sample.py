@@ -70,6 +70,12 @@ def generate(out,template):
         points.extend([[x,68,z,palette[v[132,z,x]]],[x,69,z,"minecraft:air"]])
         x,z=s["route"][len(s["route"])//2]
         points.extend([[x,69,z,"minecraft:air"],[x,70,z,"minecraft:air"]])
+    for s in m["shops"]:
+        for x,z in s["service_route"][::max(1,len(s["service_route"])//3)]:
+            points.extend([[x,68,z,palette[v[132,z,x]]],[x,69,z,"minecraft:air"],[x,70,z,"minecraft:air"]])
+    for c in m["service_courts"]:
+        for x,z in c["walk_path"][::6]:
+            points.extend([[x,68,z,palette[v[132,z,x]]],[x,69,z,"minecraft:air"]])
     props=[n for n in names if "[" in n]
     for n in sorted(props):
         k=palette.index(n);idx=np.argwhere(a==k)
