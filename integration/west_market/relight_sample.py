@@ -1,6 +1,6 @@
 """Independent Paper relight and live command verification for WM1."""
 from pathlib import Path
-import json,hashlib,shutil,re,subprocess,time,sys
+import json,hashlib,shutil,re,subprocess,time,sys,os
 P=Path("build/west-market-wm-20261230")
 ROOT=Path("C:/Minecraft/changan-test-west-market-wm")
 SOURCE=P/(sys.argv[1] if len(sys.argv)>1 else "WM1_NE_Raw")
@@ -19,7 +19,7 @@ props={"server-ip":"127.0.0.1","server-port":"25576","online-mode":"true","enabl
 pts=json.loads((P/"wm1-points.json").read_text())
 log=P/"wm1-paper.log"
 with log.open("wb") as out:
-    proc=subprocess.Popen([JAVA,"-Xms256m","-Xmx1536m","-XX:ActiveProcessorCount=3","-Dterminal.jline=false","-Dterminal.ansi=false","-jar",JAR,"nogui"],cwd=ROOT,stdin=subprocess.PIPE,stdout=out,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+    proc=subprocess.Popen([JAVA,"-Xms256m","-Xmx"+os.environ.get("WM_HEAP","1536m"),"-XX:ActiveProcessorCount="+os.environ.get("WM_CPU","3"),"-Dterminal.jline=false","-Dterminal.ansi=false","-jar",JAR,"nogui"],cwd=ROOT,stdin=subprocess.PIPE,stdout=out,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
     def read(off=0):
         with log.open("rb") as f:f.seek(off);return f.read().decode("utf8",errors="replace")
     def wait(pattern,timeout=150,off=0):
@@ -54,5 +54,6 @@ with log.open("wb") as out:
         if proc.poll() is None:
             try:cmd("stop");proc.wait(timeout=60)
             except Exception:proc.terminate();proc.wait(timeout=30)
+
 
 
