@@ -60,4 +60,6 @@ def test_stateful_palette_uses_nbt_compounds_not_bracket_resources():
     ch=parse(encode_state_chunk(0,0,a,palette))
     s=next(b for b in ch["sections"] if b["Y"]==4)
     entries=s["block_states"]["palette"]
-    assert entries[1]=={"Name":"minecraft:deepslate_tile_stairs","Properties":{"facing":"north","half":"bottom","shape":"straight","waterlogged":"false"}}
+    assert entries[0]=={"":"minecraft:air"}
+    assert entries[1]=={"id":"minecraft:deepslate_tile_stairs","properties":{"facing":"north","half":"bottom","shape":"straight","waterlogged":"false"}}
+

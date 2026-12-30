@@ -274,12 +274,13 @@ def encode_state_chunk(cx,cz,v,palette):
     from .schematic import _utf,_compound,_int,_string
     def payload(name):
         block,sep,props=name.partition("[")
-        fields=[_string("Name",block)]
+        if not sep:return t._payload([_string("",block)])
+        fields=[_string("id",block)]
         if sep:
             if not props.endswith("]"):raise ValueError(name)
             pairs=[p.split("=",1) for p in props[:-1].split(",")]
             if not all(len(p)==2 for p in pairs):raise ValueError(name)
-            fields.append(_compound("Properties",[_string(k,val) for k,val in pairs]))
+            fields.append(_compound("properties",[_string(k,val) for k,val in pairs]))
         return t._payload(fields)
     sections=[]
     for sy in range(-4,20):
@@ -296,3 +297,4 @@ def encode_state_chunk(cx,cz,v,palette):
         t._long("LastUpdate",0),t._long("InhabitedTime",0),t._byte("isLightOn",0),t._list("sections",10,sections),ht,
         t._list("PostProcessing",9,[b'\x02\x00\x00\x00\x00']*24),t._list("block_entities",10,[]),t._list("block_ticks",10,[]),
         t._list("fluid_ticks",10,[]),_compound("structures",[_compound("References",[]),_compound("starts",[])])])
+

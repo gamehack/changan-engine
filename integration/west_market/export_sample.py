@@ -42,7 +42,7 @@ def generate(out,template):
             ch=parse(data);arr=np.zeros((384,16,16),np.uint8)
             assert ch["DataVersion"]==5023
             for s in ch["sections"]:
-                sy=s["Y"];ps=s["block_states"]; psnames=[n if isinstance(n,str) else n["Name"]+("["+",".join(f"{k}={val}" for k,val in sorted(n["Properties"].items()))+"]" if "Properties" in n else "") for n in ps["palette"]]; ids=np.array([palette.index(n) for n in psnames],np.uint8);names.update(psnames)
+                sy=s["Y"];ps=s["block_states"]; psnames=[n if isinstance(n,str) else (n[""] if "" in n else n["id"]+("["+",".join(f"{k}={val}" for k,val in sorted(n["properties"].items()))+"]" if "properties" in n else "")) for n in ps["palette"]]; ids=np.array([palette.index(n) for n in psnames],np.uint8);names.update(psnames)
                 vals=ids[unpack(ps["data"],4096,max(4,(len(ids)-1).bit_length()))].reshape(16,16,16) if "data" in ps else ids[0]
                 arr[(sy+4)*16:(sy+5)*16]=vals
             assert np.array_equal(arr,v[:,z*16:z*16+16,x*16:x*16+16]),(x,z)
@@ -84,4 +84,5 @@ def generate(out,template):
 
 if __name__=="__main__":
     generate(Path(sys.argv[1]),Path(sys.argv[2]))
+
 
