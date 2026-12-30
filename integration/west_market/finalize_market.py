@@ -55,7 +55,7 @@ for raw_file in sorted((RAW/REL).glob('*.mca')):
     stage.rmdir()
 assert n==NX*NZ and manifest(RAW)==raw_hash and manifest(LIT)==source_hash
 # Source metadata retains the study spawn; turn on commands solely for QA copy.
-meta=gzip.decompress((OUT/'level.dat').read_bytes());d=parse(meta)['Data'];old=b'\x08'+ns('LevelName')+ns(d['LevelName']);new=b'\x08'+ns('LevelName')+ns('Changan West Market WM3 - Lit Study');assert meta.count(old)==1;meta=meta.replace(old,new)
+meta=gzip.decompress((OUT/'level.dat').read_bytes());d=parse(meta)['Data'];old=b'\x08'+ns('LevelName')+ns(d['LevelName']);new=b'\x08'+ns('LevelName')+ns('Changan West Market WM3.2 - Lit Study' if os.environ.get('WM_WORLD')=='wm3-market-world-v2' else 'Changan West Market WM3 - Lit Study');assert meta.count(old)==1;meta=meta.replace(old,new)
 (OUT/'level.dat').write_bytes(gzip.compress(meta,mtime=0))
 # Decode target chunk records and ensure no halo and byte-for-byte identical native NBT.
 count=0
