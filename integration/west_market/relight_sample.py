@@ -1,18 +1,20 @@
 """Independent Paper relight and live command verification for WM1."""
 from pathlib import Path
-import json,hashlib,shutil,re,subprocess,time
+import json,hashlib,shutil,re,subprocess,time,sys
 P=Path("build/west-market-wm-20261230")
 ROOT=Path("C:/Minecraft/changan-test-west-market-wm")
-SOURCE=P/"WM1_NE_Raw"
+SOURCE=P/(sys.argv[1] if len(sys.argv)>1 else "WM1_NE_Raw")
+WORLD=sys.argv[2] if len(sys.argv)>2 else "wm1-world"
 BASE=Path("C:/Minecraft/changan-test-m220-final")
 JAR="paper-26.3-278.jar"
 JAVA=r"C:\Program Files\Microsoft\jdk-25.0.5.103-hotspot\bin\java.exe"
-assert not ROOT.exists(),ROOT
-ROOT.mkdir()
-for f in (JAR,"eula.txt"):shutil.copy2(BASE/f,ROOT/f)
-for d in ("cache","libraries","versions"):shutil.copytree(BASE/d,ROOT/d)
-shutil.copytree(SOURCE,ROOT/"wm1-world")
-props={"server-ip":"127.0.0.1","server-port":"25576","online-mode":"true","enable-rcon":"false","enable-query":"false","allow-nether":"false","generate-structures":"false","level-type":"minecraft:flat","level-name":"wm1-world","gamemode":"creative","difficulty":"peaceful","view-distance":"3","simulation-distance":"3","max-players":"1","spawn-protection":"0","enable-command-block":"false","motd":"Private WM1 rendering verification"}
+if not ROOT.exists():
+    ROOT.mkdir()
+    for f in (JAR,"eula.txt"):shutil.copy2(BASE/f,ROOT/f)
+    for d in ("cache","libraries","versions"):shutil.copytree(BASE/d,ROOT/d)
+assert not (ROOT/WORLD).exists()
+shutil.copytree(SOURCE,ROOT/WORLD)
+props={"server-ip":"127.0.0.1","server-port":"25576","online-mode":"true","enable-rcon":"false","enable-query":"false","allow-nether":"false","generate-structures":"false","level-type":"minecraft:flat","level-name":WORLD,"gamemode":"creative","difficulty":"peaceful","view-distance":"3","simulation-distance":"3","max-players":"1","spawn-protection":"0","enable-command-block":"false","motd":"Private WM1 rendering verification"}
 (ROOT/"server.properties").write_text("".join(k+"="+v+"\n" for k,v in props.items()),encoding="ascii")
 pts=json.loads((P/"wm1-points.json").read_text())
 log=P/"wm1-paper.log"
@@ -44,7 +46,7 @@ with log.open("wb") as out:
         cmd("save-all flush");wait("Saved the game",120,off)
         cmd("forceload remove all")
         cmd("stop");assert proc.wait(timeout=120)==0
-        report={"passed":len(passed),"total":len(pts),"loaded":len(loaded),"runtime":str(ROOT/"wm1-world"),"exit":proc.returncode}
+        report={"passed":len(passed),"total":len(pts),"loaded":len(loaded),"runtime":str(ROOT/WORLD),"exit":proc.returncode}
         (P/"wm1-paper-audit.json").write_text(json.dumps(report,indent=2))
         print(report,flush=True)
         assert len(loaded)==64 and len(passed)==len(pts)
@@ -52,3 +54,5 @@ with log.open("wb") as out:
         if proc.poll() is None:
             try:cmd("stop");proc.wait(timeout=60)
             except Exception:proc.terminate();proc.wait(timeout=30)
+
+

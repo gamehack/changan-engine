@@ -263,3 +263,36 @@ def sample_scene():
          bounds=p["sample_bounds"],local_ground_y=68,volume_y0=60,shops=shops,
          road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
 
+
+
+def encode_state_chunk(cx,cz,v,palette):
+    """Minecraft 26.3 accepts simple name strings or compound states.
+    Stateful entries are encoded as uniform compound-list palettes (not bracket strings).
+    """
+    import numpy as np
+    from . import terrain as t
+    from .schematic import _utf,_compound,_int,_string
+    def payload(name):
+        block,sep,props=name.partition("[")
+        fields=[_string("Name",block)]
+        if sep:
+            if not props.endswith("]"):raise ValueError(name)
+            pairs=[p.split("=",1) for p in props[:-1].split(",")]
+            if not all(len(p)==2 for p in pairs):raise ValueError(name)
+            fields.append(_compound("Properties",[_string(k,val) for k,val in pairs]))
+        return t._payload(fields)
+    sections=[]
+    for sy in range(-4,20):
+        a=v[(sy+4)*16:(sy+5)*16];ids,inv=np.unique(a,return_inverse=True)
+        names=[palette[i] for i in ids]
+        # The compact string representation is supported for stateless-only sections.
+        block=[t._list("palette",10,[payload(name) for name in names])] if any("[" in n for n in names) else [t._list("palette",8,[_utf(name) for name in names])]
+        if len(ids)>1:block.append(t._long_array("data",t.pack_values(inv,max(4,(len(ids)-1).bit_length()))))
+        sections.append(t._payload([t._byte("Y",sy),_compound("block_states",block),_compound("biomes",[t._list("palette",8,[_utf("minecraft:plains")])])]))
+    height=384-np.argmax((v!=0)[::-1],axis=0)
+    hm=t.pack_values(height.astype(np.int32).reshape(-1),9)
+    ht=_compound("Heightmaps",[t._long_array(k,hm) for k in ("MOTION_BLOCKING","MOTION_BLOCKING_NO_LEAVES","WORLD_SURFACE","OCEAN_FLOOR")])
+    return _compound("",[_int("DataVersion",t.DATA_VERSION),_int("xPos",cx),_int("zPos",cz),_int("yPos",-4),_string("Status","minecraft:full"),
+        t._long("LastUpdate",0),t._long("InhabitedTime",0),t._byte("isLightOn",0),t._list("sections",10,sections),ht,
+        t._list("PostProcessing",9,[b'\x02\x00\x00\x00\x00']*24),t._list("block_entities",10,[]),t._list("block_ticks",10,[]),
+        t._list("fluid_ticks",10,[]),_compound("structures",[_compound("References",[]),_compound("starts",[])])])

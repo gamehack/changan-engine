@@ -46,3 +46,18 @@ def test_sample_is_full_street_scene_with_accessible_varied_shops():
     assert any("slab[" in v for v in palette)
     assert len(manifest["shops"]) == len({s["id"] for s in manifest["shops"]})
     assert manifest["historical_ready"] is False and manifest["absolute_origin"] is None
+
+def test_stateful_palette_uses_nbt_compounds_not_bracket_resources():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path("integration/paper").resolve()))
+    from verify_anvil import parse
+    from changan_engine.west_market import encode_state_chunk
+    import numpy as np
+    a=np.zeros((384,16,16),np.uint8)
+    a[0]=1;a[130,1,1]=2
+    palette=("minecraft:air","minecraft:bedrock","minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]")
+    ch=parse(encode_state_chunk(0,0,a,palette))
+    s=next(b for b in ch["sections"] if b["Y"]==4)
+    entries=s["block_states"]["palette"]
+    assert entries[1]=={"Name":"minecraft:deepslate_tile_stairs","Properties":{"facing":"north","half":"bottom","shape":"straight","waterlogged":"false"}}

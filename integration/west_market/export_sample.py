@@ -10,7 +10,7 @@ from PIL import Image
 sys.path[:0]=["src","integration/paper"]
 from verify_anvil import parse
 from changan_engine import composition
-from changan_engine.west_market import sample_scene
+from changan_engine.west_market import sample_scene,encode_state_chunk
 from changan_engine.daming_attachment import chunks_in_region
 
 def unpack(words,n,bits):
@@ -32,7 +32,7 @@ def generate(out,template):
     chunks={}
     for z in range(8):
         for x in range(8):
-            raw=composition._encode(x,z,v[:,z*16:z*16+16,x*16:x*16+16])
+            raw=encode_state_chunk(x,z,v[:,z*16:z*16+16,x*16:x*16+16],palette)
             h=hashlib.sha256(raw).hexdigest();chunks[x,z]=(h,h,raw)
     rel=Path("dimensions/minecraft/overworld/region")
     hashes=composition.write_chunk_regions(chunks,out/rel)
@@ -42,7 +42,7 @@ def generate(out,template):
             ch=parse(data);arr=np.zeros((384,16,16),np.uint8)
             assert ch["DataVersion"]==5023
             for s in ch["sections"]:
-                sy=s["Y"];ps=s["block_states"];ids=np.array([palette.index(n) for n in ps["palette"]],np.uint8);names.update(ps["palette"])
+                sy=s["Y"];ps=s["block_states"]; psnames=[n if isinstance(n,str) else n["Name"]+("["+",".join(f"{k}={val}" for k,val in sorted(n["Properties"].items()))+"]" if "Properties" in n else "") for n in ps["palette"]]; ids=np.array([palette.index(n) for n in psnames],np.uint8);names.update(psnames)
                 vals=ids[unpack(ps["data"],4096,max(4,(len(ids)-1).bit_length()))].reshape(16,16,16) if "data" in ps else ids[0]
                 arr[(sy+4)*16:(sy+5)*16]=vals
             assert np.array_equal(arr,v[:,z*16:z*16+16,x*16:x*16+16]),(x,z)
@@ -84,3 +84,4 @@ def generate(out,template):
 
 if __name__=="__main__":
     generate(Path(sys.argv[1]),Path(sys.argv[2]))
+
