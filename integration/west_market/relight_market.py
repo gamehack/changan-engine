@@ -1,7 +1,7 @@
 """WM3 isolated batched Paper runtime audit; never touches an existing world."""
 from pathlib import Path
 import json,shutil,re,subprocess,time,os,datetime
-P=Path('build/west-market-wm-20261230');ROOT=Path('C:/Minecraft/changan-test-west-market-wm');WORLD='wm3-market-world';SOURCE=P/'WM3_Market_Raw'
+P=Path(os.environ.get('WM_STAGE','build/west-market-wm-20261230'));ROOT=Path('C:/Minecraft/changan-test-west-market-wm');WORLD=os.environ.get('WM_WORLD','wm3-market-world');SOURCE=P/'WM3_Market_Raw'
 JAR='paper-26.3-278.jar';JAVA=r'C:\Program Files\Microsoft\jdk-25.0.5.103-hotspot\bin\java.exe'
 m=json.loads((P/'wm3-raw-audit.json').read_text()); NX,NZ=m['chunk_dims'];pts=json.loads((P/'wm3-points.json').read_text())
 assert not (ROOT/WORLD).exists();shutil.copytree(SOURCE,ROOT/WORLD)

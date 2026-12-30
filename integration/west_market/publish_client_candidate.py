@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,json,hashlib,shutil,gzip,struct,os
 sys.path.insert(0,'integration/paper');from verify_anvil import parse
-P=Path('build/west-market-wm-20261230');SRC=P/'WM3_Market_Lit_Candidate';H=Path('C:/Users/hanbo/Desktop/HMCL-3.15.2/.minecraft/saves');DST=H/'Changan_West_Market_WM3_Independent_Lit_QA';M23=Path('build/m23-final-local-acceptance-20261230/final-client-copy-audit.json')
+P=Path(os.environ.get('WM_STAGE','build/west-market-wm-20261230'));SRC=P/'WM3_Market_Lit_Candidate';H=Path('C:/Users/hanbo/Desktop/HMCL-3.15.2/.minecraft/saves');DST=H/os.environ.get('WM_CLIENT_SAVE','Changan_West_Market_WM3_Independent_Lit_QA');M23=Path('build/m23-final-local-acceptance-20261230/final-client-copy-audit.json')
 def sha(f):
     with f.open('rb') as r:return hashlib.file_digest(r,'sha256').hexdigest()
 def man(p):return {str(f.relative_to(p)):sha(f) for f in sorted(p.rglob('*')) if f.is_file()}

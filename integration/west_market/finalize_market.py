@@ -7,7 +7,7 @@ from verify_anvil import parse
 from export_sample import unpack
 from changan_engine.daming_attachment import chunks_in_region
 from changan_engine import composition
-P=Path('build/west-market-wm-20261230');RAW=P/'WM3_Market_Raw';LIT=Path('C:/Minecraft/changan-test-west-market-wm/wm3-market-world');OUT=P/'WM3_Market_Lit_Candidate';REL=Path('dimensions/minecraft/overworld/region')
+P=Path(os.environ.get('WM_STAGE','build/west-market-wm-20261230'));RAW=P/'WM3_Market_Raw';LIT=Path('C:/Minecraft/changan-test-west-market-wm')/os.environ.get('WM_WORLD','wm3-market-world');OUT=P/'WM3_Market_Lit_Candidate';REL=Path('dimensions/minecraft/overworld/region')
 M=json.loads((P/'wm3-raw-audit.json').read_text());NX,NZ=M['chunk_dims'];AUDIT=json.loads((P/'wm3-paper-audit.json').read_text());LIGHT=json.loads((P/'wm3-light-audit.json').read_text(encoding='utf-8-sig'))
 assert AUDIT['passed']==AUDIT['total']==M['points'] and AUDIT['loaded']==NX*NZ and AUDIT['exit']==0
 assert LIGHT['chunks']==LIGHT['native_starlight_version_11']==LIGHT['upper_sky_nonzero']==NX*NZ

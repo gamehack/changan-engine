@@ -770,3 +770,141 @@ def market_scene():
     for q0,q1 in e['xroads']:assert not a[9:11,:,q0:q1].any()
     for q0,q1 in e['zroads']:assert not a[9:11,q0:q1,:].any()
     return a,tuple(pal.names),dict(classification='PRIVATE_WM3_CANDIDATE',historical_ready=False,absolute_origin=None,bounds=e['bounds'],districts=districts,complexes=records,gates=gates,pool_shape=None,office_position=None,unsurveyed_open_space=dict(bounds=unsurveyed,grade='D',historical_pond_outline=False),integrated=[sample1[2],sample2[2]],road_width=16,wall_base=4,ring_width=14,local_ground_y=68,volume_y0=60)
+
+
+def market_scene_v2():
+    """WM3.2: enrich nine generic parcels and main-street frontage after visual review.
+
+    All added structures are original D-grade candidate program, retaining the
+    evidence-defined street core, reserved archaeology, and prior independent map.
+    """
+    import numpy as np
+    import hashlib
+    a,names,m=market_scene();pal=Palette();pal.names=list(names)
+    W,D=m['bounds'][2:];plan=evidence_plan()
+    # No bright continuous modern-looking yellow lane marking.
+    a[8,a[8]==pal.id('dirt_path')]=pal.id('coarse_dirt')
+    # Nonpersistent decorative leaves in WM1 sample could decay in actual Paper.
+    if 'minecraft:oak_leaves' in pal.names:
+        a[a==pal.id('oak_leaves')]=pal.id(_state('oak_leaves',distance=7,persistent='true',waterlogged='false'))
+    def box(x,z,y,X,Z,Y,b):
+        assert 0<=x<X<=W and 0<=z<Z<=D and 0<=y<Y<=32
+        a[y:Y,z:Z,x:X]=pal.id(b)
+    def one(x,z,y,b):box(x,z,y,x+1,z+1,y+1,b)
+    def space(x,z,w,d,margin=1):
+        return x-margin>=0 and z-margin>=0 and x+w+margin<=W and z+d+margin<=D and not a[9:,z-margin:z+d+margin,x-margin:x+w+margin].any() and np.all(a[8,z:z+d,x:x+w]!=0)
+    def line(x,z,X,Z):
+        assert x==X or z==Z
+        if x==X:return [(x,v) for v in range(min(z,Z),max(z,Z)+1)]
+        return [(u,z) for u in range(min(x,X),max(x,X)+1)]
+    def clear(path):return all(a[8,z,x]!=0 and not a[9:11,z,x].any() for x,z in path)
+    def canopy(x,z,w,d,kind,variant,face,roof=True):
+        # Low original timber shelter with visibly supported tile/cloth roof, back counter and work surface.
+        wall=('stripped_spruce_log','stripped_dark_oak_log','stripped_oak_log')[variant%3]
+        color=('brown_wool','white_wool','red_wool','cyan_wool','yellow_wool','gray_wool')[kind%6]
+        tile=('deepslate_tile','deepslate_brick','polished_blackstone_brick')[(variant+kind)%3]
+        box(x,z,8,x+w,z+d,9,'mud_bricks')
+        for xx in (x,x+w-1):
+            for zz in (z,z+d-1):
+                one(xx,zz,9,'chiseled_stone_bricks');box(xx,zz,10,xx+1,zz+1,13,wall)
+        for zz in (z,z+d-1):box(x,zz,12,x+w,zz+1,13,'dark_oak_planks')
+        for xx in (x,x+w-1):box(xx,z,12,xx+1,z+d,13,'dark_oak_planks')
+        if roof:
+            if variant%3==0:
+                # Canvas over transverse supported beams; dull colours rather than bright palace ornament.
+                box(x,z,13,x+w,z+d,14,_state('spruce_slab',type='bottom',waterlogged='false'))
+                for zz in range(z+1,z+d-1):
+                    for xx in range(x+1,x+w-1):one(xx,zz,13,color if (xx-x)%3 else 'white_wool')
+            else:
+                # A compact pitched shelter with full tile backing; axis varies by frontage.
+                box(x,z,13,x+w,z+d,14,'dark_oak_planks')
+                if variant%2:
+                    for xx in range(x,x+w):
+                        dist=min(xx-x,x+w-1-xx);y=14+dist//2
+                        if y>14:box(xx,z,y-1,xx+1,z+d,y,tile+'s')
+                        b=_state(tile+'_stairs',facing='east' if xx<x+w//2 else 'west',half='bottom',shape='straight',waterlogged='false') if dist else _state(tile+'_slab',type='bottom',waterlogged='false')
+                        box(xx,z,y,xx+1,z+d,y+1,b)
+                else:
+                    for zz in range(z,z+d):
+                        dist=min(zz-z,z+d-1-zz);y=14+dist//2
+                        if y>14:box(x,zz,y-1,x+w,zz+1,y,tile+'s')
+                        b=_state(tile+'_stairs',facing='south' if zz<z+d//2 else 'north',half='bottom',shape='straight',waterlogged='false') if dist else _state(tile+'_slab',type='bottom',waterlogged='false')
+                        box(x,zz,y,x+w,zz+1,y+1,b)
+        props=(('barrel','hay_block','oak_planks'),('red_wool','white_wool','cyan_wool'),('terracotta','flower_pot','barrel'),('terracotta','bricks','flower_pot'),('bone_block','stonecutter','calcite'),('calcite','cut_copper','amethyst_block'),('hay_block','barrel','oak_planks'),('cauldron','barrel','hay_block'),('crafting_table','barrel','spruce_planks'))[kind]
+        # Face toward aisle; back and edges hold stock, central two-meter passage clear.
+        if face in ('east','west'):
+            xx=x+1 if face=='east' else x+w-2
+            for zz in range(z+1,z+d-1):
+                one(xx,zz,9,'spruce_planks');one(xx,zz,10,props[(zz+variant)%3])
+        else:
+            zz=z+1 if face=='south' else z+d-2
+            for xx in range(x+1,x+w-1):
+                one(xx,zz,9,'spruce_planks');one(xx,zz,10,props[(xx+variant)%3])
+    def specialty(x,z,w,d,kind,v,face):
+        mode=('receiving canopy','textile finishing rack','market counter','ceramic workshop','bone preparation workshop','fine goods booth','grain receiving stack','food and tea shelter','repair shed')[kind]
+        if kind==1 and v%2:
+            box(x,z,8,x+w,z+d,9,'mud_bricks')
+            for xx in range(x+1,x+w-1,3):
+                box(xx,z+1,9,xx+1,z+2,14,'stripped_spruce_log');box(xx,z+d-2,9,xx+1,z+d-1,14,'stripped_spruce_log')
+                box(xx,z+1,13,xx+1,z+d-1,14,'spruce_fence');box(xx,z+2,10,xx+1,z+d-2,13,('white_wool','red_wool','cyan_wool')[(xx+v)%3])
+            return mode
+        if kind==3 and v%3==0:
+            cx=x+w//2;cz=z+d//2
+            for zz in range(z+1,z+d-1):
+                for xx in range(x+1,x+w-1):
+                    if (xx-cx)**2+(zz-cz)**2<=5:box(xx,zz,9,xx+1,zz+1,12,'bricks')
+            box(cx,cz,12,cx+1,cz+1,15,'bricks');one(x+1,z+1,9,'terracotta');one(x+w-2,z+d-2,9,'flower_pot');return 'small firing kiln candidate'
+        if kind==6 and v%2:
+            box(x,z,8,x+w,z+d,9,'mud_bricks')
+            for xx in range(x+1,x+w-2,3):
+                for zz in range(z+1,z+d-2,3):box(xx,zz,9,xx+2,zz+2,11,'hay_block' if (xx+zz)%2 else 'barrel')
+            return mode
+        if kind in (0,5,7) and v%5==0:
+            cx=x+w//2;cz=z+d//2
+            box(cx-2,cz-2,8,cx+3,cz+3,9,'grass_block');box(cx,cz,9,cx+1,cz+1,14,'oak_log')
+            box(cx-2,cz-2,13,cx+3,cz+3,15,_state('oak_leaves',distance=1,persistent='true',waterlogged='false'));box(cx-1,cz-1,15,cx+2,cz+2,16,_state('oak_leaves',distance=2,persistent='true',waterlogged='false'))
+            for xx in (cx-2,cx+2):one(xx,cz,9,'spruce_stairs');one(xx,cz+1,9,'oak_planks')
+            return 'shaded merchant rest'
+        canopy(x,z,w,d,kind,v,face);return mode
+    features=[];fronts=[]
+    # Reserve paths, respect all existing courtyard walls and distinguish production types.
+    for i,c in enumerate(m['complexes']):
+        x,z,X,Z=c['bounds'];cx=c['route'][0][0];di=int(c['district'][0])-1;dj=int(c['district'][2])-1;kind=di*3+dj
+        for half in (0,1):
+            l,r=(x+2,cx-3) if half==0 else (cx+3,X-2);face='east' if half==0 else 'west'
+            w=8+(i+half)%3;d=6+(i*3+half)%4;options=[]
+            for zz in range(z+3,Z-d-1,2):
+                for xx in range(l,r-w+1,2):
+                    if not space(xx,zz,w,d):continue
+                    az=zz+d//2;ax=xx+w if half==0 else xx-1;path=line(ax,az,cx,az)
+                    if clear(path):options.append((abs(az-(z+Z)//2)+abs(ax-cx),xx,zz,path))
+            if not options:continue
+            _,xx,zz,path=min(options,key=lambda row:(row[0],row[1],row[2]));program=specialty(xx,zz,w,d,kind,i*2+half,face)
+            features.append(dict(program=c['program'],type=program,bounds=[xx,zz,xx+w,zz+d],grade='D',access=[list(q) for q in path],district=c['district']))
+    reserved=[tuple(s['bounds']) for s in m['integrated']]+[tuple(m['unsurveyed_open_space']['bounds'])]
+    def intersects(b,c):return b[0]<c[2] and b[2]>c[0] and b[1]<c[3] and b[3]>c[1]
+    # Original independent little retail sheds placed just outside the drainage strips,
+    # never blocking the 16m evidence-based roads, gates, perimeter ring or sample.
+    for axis,roads,limit in (('x',plan['xroads'],D),('z',plan['zroads'],W)):
+        for lo,hi in roads:
+            for side in (-1,1):
+                for start in range(30,limit-35,12):
+                    if any(abs(start-c)<18 for c in (plan['axes_z'] if axis=='x' else plan['axes_x'])):continue
+                    short=5;long=8
+                    for shift in (0,2,4):
+                        pos=lo-3-short-shift if side<0 else hi+3+shift
+                        xx,zz,w,d=(pos,start,short,long) if axis=='x' else (start,pos,long,short)
+                        b=(xx,zz,xx+w,zz+d)
+                        if any(intersects(b,r) for r in reserved) or not space(xx,zz,w,d,margin=0):continue
+                        if axis=='x':az=zz+d//2;ax=xx+w if side<0 else xx-1;target=lo if side<0 else hi-1;path=line(ax,az,target,az);face='east' if side<0 else 'west'
+                        else:ax=xx+w//2;az=zz+d if side<0 else zz-1;target=lo if side<0 else hi-1;path=line(ax,az,ax,target);face='south' if side<0 else 'north'
+                        if any(a[9:11,v,u].any() for u,v in path):continue
+                        if any(intersects((u,v,u+1,v+1),r) for u,v in path for r in reserved):continue
+                        # Narrow wooden crossing over the drainage channel, rest unchanged.
+                        for u,v in path:
+                            if a[8,v,u]==0:one(u,v,8,'spruce_planks')
+                        kind=(start//12+lo+side)%9;canopy(xx,zz,w,d,kind,len(fronts),face)
+                        fronts.append(dict(program='mixed street retail candidate',type='supported street booth',bounds=b,grade='D',access=[list(q) for q in path],axis=axis));break
+    assert len(pal.names)<254
+    m.update(classification='PRIVATE_WM3_2_CANDIDATE',yard_features=features,street_fronts=fronts,visual_revision='distinct yard operations, supported street frontage, persistent leaves, subdued road ruts; no extra historical proof')
+    return a,tuple(pal.names),m

@@ -5,7 +5,7 @@ import numpy as np
 sys.path[:0]=['src','integration/paper','integration/west_market']
 from verify_anvil import parse
 from changan_engine import composition
-from changan_engine.west_market import workshop_scene,market_scene,encode_state_chunk
+from changan_engine.west_market import workshop_scene,market_scene,market_scene_v2,encode_state_chunk
 from changan_engine.daming_attachment import chunks_in_region
 from export_sample import unpack
 
@@ -68,8 +68,8 @@ def wm2(out,template):
                 y,z,x=idx[0];points.add((int(x),int(y)+60,int(z),n))
     export_scene(out,template,a,p,m,'wm2','West Market WM2 - Bone Workshop Study',[32,69,32],sorted(points))
 
-def wm3(out,template):
-    a,p,m=market_scene();points=set()
+def wm3(out,template,enhanced=False):
+    a,p,m=(market_scene_v2() if enhanced else market_scene());points=set()
     for c in m['complexes']:
         x,z=c['route'][0]
         for x,z in (c['route'][0],c['route'][len(c['route'])//2],c['route'][-1]):
@@ -86,8 +86,14 @@ def wm3(out,template):
             for x,z in record['route'][::5]+[record['route'][-1]]:
                 x+=x0;z+=z0
                 for y in (8,9,10):points.add((x,y+60,z,p[a[y,z,x]]))
-    export_scene(out,template,a,p,m,'wm3','West Market WM3 - Nine District Study',[634,69,336],sorted(points))
+    for feature in m.get('street_fronts',[])+m.get('yard_features',[]):
+        for x,z in (feature['access'][0],feature['access'][-1]):
+            for y in (8,9,10):points.add((x,y+60,z,p[a[y,z,x]]))
+        x,z,X,Z=feature['bounds'];idx=np.argwhere(a[9,z:Z,x:X]!=0)
+        if len(idx):
+            dz,dx=idx[0];points.add((int(x+dx),69,int(z+dz),p[a[9,z+dz,x+dx]]))
+    export_scene(out,template,a,p,m,'wm3','West Market WM3.2 - Market Study' if enhanced else 'West Market WM3 - Nine District Study',[634,69,336],sorted(points))
 
 if __name__=='__main__':
-    (wm3 if len(sys.argv)>3 and sys.argv[3]=='wm3' else wm2)(Path(sys.argv[1]),Path(sys.argv[2]))
-
+    if len(sys.argv)>3 and sys.argv[3] in ('wm3','wm3v2'):wm3(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]=='wm3v2')
+    else:wm2(Path(sys.argv[1]),Path(sys.argv[2]))

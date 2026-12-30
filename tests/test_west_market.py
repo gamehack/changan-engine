@@ -175,3 +175,22 @@ def test_shop_roof_has_no_exposed_holes_over_interior():
             for d in range(house+1):
                 x,z=_transform(side,u,d,start,front)
                 assert a[ywall,z,x]!=0,(s['id'],u,d)
+
+
+def test_market_v2_enriches_yards_without_destroying_sample_or_routes():
+    from changan_engine.west_market import market_scene,market_scene_v2,evidence_plan
+    import numpy as np
+    a,p,m=market_scene_v2();old,q,b=market_scene();conv=np.array([p.index(n) for n in q],np.uint8);old=conv[old]
+    assert a.shape==old.shape and m['historical_ready'] is False
+    assert len(m['yard_features'])>=150 and len(m['street_fronts'])>=30
+    assert len({f['program'] for f in m['yard_features']})>=9
+    assert len({f['type'] for f in m['yard_features']})>=8
+    assert sum(a[9:]!=0).sum()>sum(old[9:]!=0).sum()+15000
+    for d in m['complexes']:
+        for x,z in d['route']:assert a[8,z,x]!=0 and not a[9:11,z,x].any()
+    for x0,x1 in evidence_plan()['xroads']:assert not a[9:11,:,x0:x1].any()
+    for z0,z1 in evidence_plan()['zroads']:assert not a[9:11,z0:z1,:].any()
+    for f in m['street_fronts']+m['yard_features']:
+        assert f['grade']=='D'
+        x,z,X,Z=f['bounds'];assert np.any(a[9:,z:Z,x:X])
+        for u,v in f['access']:assert a[8,v,u]!=0 and not a[9:11,v,u].any()
