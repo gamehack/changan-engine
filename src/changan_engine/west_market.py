@@ -510,3 +510,24 @@ def encode_state_chunk(cx,cz,v,palette):
         t._list("PostProcessing",9,[b'\x02\x00\x00\x00\x00']*24),t._list("block_entities",10,[]),t._list("block_ticks",10,[]),
         t._list("fluid_ticks",10,[]),_compound("structures",[_compound("References",[]),_compound("starts",[])])])
 
+
+def workshop_evidence():
+    """WM2 production-site relative descriptions, never a survey registration."""
+    return dict(target_year=750,historical_ready=False,
+        findings=[
+            dict(id="south_avenue_2006",relative_area="north of southern avenue",
+                sources=["HE"],archaeology=["bone raw material","bone semifinished pieces","large production area"],
+                excavation_range="2005-2006",grade="A",phase_at_750=None,absolute_coordinate=None,centroid=None),
+            dict(id="west_avenue_2016",relative_area="east of western avenue, middle-south",
+                sources=["HE","SXHM","CASS"],archaeology=["bone objects","production traces","bone waste deposit"],
+                excavation_range="2016",grade="A",phase_at_750=None,absolute_coordinate=None,centroid=None)
+        ],
+        cross_site_support=dict(sources=["CASS"],findings=["rear workshops","alleys","wells","drains","pits","grinding tools","stone mortars"],
+          qualification="East and West Market excavation synthesis; individual feature placement and period unresolved."),
+        program_sequence=["raw storage","sorting","cutting","grinding","polishing","waste sorting","retail"],
+        program_grade="D",
+        sample_placement=dict(grade="D",region="illustrative east side of western avenue; constrain to relative region rather than assign excavated centre",
+            local_candidate_bounds=[347,525,411,589],source_proven=False),
+        warnings=["No exact excavated workshop footprint or centre accepted.",
+            "No specific production station, inventory, roof arrangement or same-day dates proved.",
+            "Separate southern avenue find from 2016 west avenue find; do not collapse into one site."])

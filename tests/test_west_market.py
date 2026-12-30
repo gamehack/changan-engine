@@ -99,3 +99,13 @@ def test_sample_roof_forms_supported_and_corner_frontage_varied():
         assert s["roof_orientation"]=="parallel" or s["width"]>=8
         for x,z in s["route"]+s["service_route"]:
             assert a[9,z,x]==a[10,z,x]==0
+
+def test_wm2_bone_industry_preserves_two_evidence_areas_and_unknown_coordinates():
+    from changan_engine.west_market import workshop_evidence
+    p=workshop_evidence()
+    assert p["target_year"]==750 and p["historical_ready"] is False
+    assert len(p["findings"])==2
+    assert {x["relative_area"] for x in p["findings"]}=={"north of southern avenue","east of western avenue, middle-south"}
+    assert all(x["absolute_coordinate"] is None and x["centroid"] is None for x in p["findings"])
+    assert {"raw storage","cutting","grinding","waste sorting","retail"}<=set(p["program_sequence"])
+    assert p["sample_placement"]["grade"]=="D"
