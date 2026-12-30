@@ -109,3 +109,69 @@ def test_wm2_bone_industry_preserves_two_evidence_areas_and_unknown_coordinates(
     assert all(x["absolute_coordinate"] is None and x["centroid"] is None for x in p["findings"])
     assert {"raw storage","cutting","grinding","waste sorting","retail"}<=set(p["program_sequence"])
     assert p["sample_placement"]["grade"]=="D"
+
+
+def test_wm2_workshop_has_connected_evidence_qualified_buildings():
+    from changan_engine.west_market import workshop_scene,workshop_evidence
+    import numpy as np
+    a,p,m=workshop_scene()
+    assert a.shape==(32,64,64)
+    assert np.array_equal(a,workshop_scene()[0])
+    assert m['bounds']==[347,525,411,589] and not m['historical_ready']
+    assert m['absolute_origin'] is None
+    assert set(s['program'] for s in m['stations'])==set(workshop_evidence()['program_sequence'])
+    for s in m['stations']:
+        x,z,X,Z=s['bounds']
+        assert 0<x<X<64 and 0<z<Z<64 and s['grade']=='D'
+        assert np.count_nonzero(a[9:,z:Z,x:X])>12
+        for u,v in s['route']:
+            assert a[8,v,u]!=0 and a[9,v,u]==a[10,v,u]==0
+        assert all(abs(x-X)+abs(z-Z)==1 for (x,z),(X,Z) in zip(s['route'],s['route'][1:]))
+        assert s['route'][0]==[0,32]
+    assert len([s for s in m['stations'] if s['roofed']])>=3
+    assert len({s['signature'] for s in m['stations']})==7
+    assert len(m['utilities'])>=3 and all(u['grade']=='D' for u in m['utilities'])
+    assert not np.any(a[9:11,30:35,:])
+    assert p[a[9,8,8]]!='minecraft:air'
+
+
+def test_wm3_market_preserves_exact_road_core_and_eight_gate_passages():
+    from changan_engine.west_market import market_scene,evidence_plan,sample_scene,workshop_scene
+    import numpy as np
+    a,p,m=market_scene();plan=evidence_plan()
+    assert a.shape==(32,1031,927) and m['bounds']==plan['bounds']
+    assert not m['historical_ready'] and m['absolute_origin'] is None
+    assert len(m['districts'])==9 and len(m['gates'])==8
+    assert len({d['program'] for d in m['districts']})==9
+    for lo,hi in plan['xroads']:assert not a[9:11,:,lo:hi].any()
+    for lo,hi in plan['zroads']:assert not a[9:11,lo:hi,:].any()
+    for gate in m['gates']:
+        for x,z in gate['passage']:assert a[8,z,x]!=0 and not a[9:11,z,x].any()
+    assert m['pool_shape'] is None and m['office_position'] is None
+    assert len(m['complexes'])>=36
+    assert len({c['signature'] for c in m['complexes']})>=25
+    for c in m['complexes']:
+        assert c['grade']=='D' and c['route']
+        for x,z in c['route']:
+            assert a[8,z,x]!=0 and not a[9:11,z,x].any()
+    for key,fn in [('WM1',sample_scene),('WM2',workshop_scene)]:
+        src,sp,sm=fn();x,z,X,Z=sm['bounds'];conv=np.array([p.index(n) for n in sp],dtype=np.uint8)
+        assert np.array_equal(a[:,z:Z,x:X],conv[src]),key
+
+
+def test_shop_roof_has_no_exposed_holes_over_interior():
+    from changan_engine.west_market import sample_scene
+    import numpy as np
+    a,p,m=sample_scene()
+    for s in m['shops']:
+        # Every point from the verandah to the rear wall is sheltered by a continuous lower deck.
+        side=s['side'];start,front=s['front'];w=s['width'];depth=s['depth']
+        from changan_engine.west_market import _transform,TYPES
+        kind=next(i for i,k in enumerate(TYPES) if k[0]==s['kind'])
+        house=9 if s['kind']=='warehouse' else 6+kind%3
+        variant=int(s['id'].split('-')[-1])-1
+        ywall=12+variant%2
+        for u in range(w):
+            for d in range(house+1):
+                x,z=_transform(side,u,d,start,front)
+                assert a[ywall,z,x]!=0,(s['id'],u,d)

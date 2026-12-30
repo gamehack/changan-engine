@@ -170,6 +170,8 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
         block(display_u,0,9,"spruce_planks")
         block(display_u,0,10,goods[(variant+2)%3])
     # Two distinct structural ridge directions, with stepped ends, eaves and wall infill.
+    # A continuous timber deck and solid tile backing avoid visible horizontal roof gaps.
+    fill(0,0,ywall,w,house+1,ywall+1,"dark_oak_planks")
     perpendicular=w>=8 and variant%3==0
     roof_orientation="perpendicular" if perpendicular else "parallel"
     if perpendicular:
@@ -181,6 +183,7 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
             elif dist%2:top=_state(roof+"_stairs",facing=pos if u<w/2 else neg,half="bottom",shape="straight",waterlogged="false")
             else:top=_state(roof+"_slab",type="top",waterlogged="false")
             fill(u,0,y,u+1,house+1,y+1,top)
+            if y>roofbase:fill(u,0,y-1,u+1,house+1,y,roof+"s")
             if y>roofbase:
                 fill(u,1,roofbase,u+1,2,y,wall);fill(u,house-1,roofbase,u+1,house,y,wall)
         r=roofbase+(w-1)//4
@@ -193,6 +196,7 @@ def _build_lot(a,pal,side,start,front,w,kind,variant):
             elif dist%2:top=_state(roof+"_stairs",facing=inward if d<house/2 else forward,half="bottom",shape="straight",waterlogged="false")
             else:top=_state(roof+"_slab",type="top",waterlogged="false")
             fill(0,d,y,w,d+1,y+1,top)
+            if y>roofbase:fill(0,d,y-1,w,d+1,y,roof+"s")
             if y>roofbase:fill(0,d,roofbase,1,d+1,y,wall);fill(w-1,d,roofbase,w,d+1,y,wall)
         fill(0,house//2,roofbase+house//4,w,house//2+1,roofbase+house//4+1,_state(roof+"_slab",type="double",waterlogged="false"))
     # Counter on one side. Player route from façade through shop to yard remains unobstructed.
@@ -531,3 +535,238 @@ def workshop_evidence():
         warnings=["No exact excavated workshop footprint or centre accepted.",
             "No specific production station, inventory, roof arrangement or same-day dates proved.",
             "Separate southern avenue find from 2016 west avenue find; do not collapse into one site."])
+
+
+def workshop_scene():
+    """Independent 64m production courtyard at an illustrative relative location.
+
+    Two rows of distinct candidate stations face a continuous 5m service avenue.
+    All station access and evidence are exported explicitly; no recorded AD750 addresses.
+    """
+    import hashlib
+    import numpy as np
+    p=workshop_evidence(); pal=Palette(); a=np.zeros((32,64,64),np.uint8)
+    a[:8]=pal.id('dirt');a[8]=pal.id('packed_mud')
+    def box(x,z,y,X,Z,Y,block):
+        assert 0<=x<X<=64 and 0<=z<Z<=64 and 0<=y<Y<=32
+        a[y:Y,z:Z,x:X]=pal.id(block)
+    def one(x,z,y,b):box(x,z,y,x+1,z+1,y+1,b)
+    # Boundary walls deliberately leave western and eastern pedestrian openings.
+    for x in (1,62):
+        box(x,1,9,x+1,29,11,'mud_bricks');box(x,36,9,x+1,63,11,'mud_bricks')
+    for z in (1,62):box(1,z,9,63,z+1,11,'mud_bricks')
+    for z in (30,34):box(0,z,8,64,z+1,9,'coarse_dirt')
+    # Inner circulation: no blockage at either entrance, or between workshops.
+    box(0,31,8,64,34,9,'dirt_path')
+    specs=[('raw storage',3,5,15,27,True,'brown_terracotta','deepslate_tile',('bone_block','barrel','oak_planks')),
+           ('sorting',17,8,30,27,False,'packed_mud','deepslate_tile',('bone_block','calcite','barrel')),
+           ('cutting',32,4,45,27,True,'light_gray_terracotta','deepslate_brick',('stonecutter','bone_block','smooth_sandstone')),
+           ('grinding',47,7,61,27,True,'white_terracotta','polished_blackstone_brick',('grindstone','furnace','calcite')),
+           ('polishing',3,38,19,58,True,'mud_bricks','deepslate_brick',('smooth_stone','bone_block','crafting_table')),
+           ('waste sorting',21,38,35,60,False,'brown_terracotta','deepslate_tile',('gravel','bone_block','barrel')),
+           ('retail',37,38,48,57,True,'yellow_terracotta','deepslate_tile',('bone_block','white_terracotta','barrel'))]
+    records=[]
+    for n,(program,x,z,X,Z,roofed,wall,roof,props) in enumerate(specs):
+        north=Z<32; front=Z-1 if north else z; back=z if north else Z-1
+        center=(x+X)//2
+        box(x,z,8,X,Z,9,'mud_bricks')
+        box(x+1,z+1,8,X-1,Z-1,9,'packed_mud')
+        # Main station is shorter than the allotted yard; worktables occupy external forecourt.
+        d=10+(n%3)*2; hz=z if north else Z-d; HZ=hz+d
+        face=HZ-1 if north else hz; rear=hz if north else HZ-1
+        base=14+(n%2)
+        if roofed:
+            for xx in (x,X-1):
+                box(xx,hz,9,xx+1,HZ,base-1,wall)
+                box(xx,hz,9,xx+1,HZ,10,'mud_bricks')
+                box(xx,hz,base-1,xx+1,HZ,base,'stripped_dark_oak_log')
+                for zz in (hz,hz+d//2,HZ-1):box(xx,zz,9,xx+1,zz+1,base,'stripped_spruce_log')
+                for zz in (hz+2,HZ-3):box(xx,zz,11,xx+1,zz+1,13,'spruce_fence')
+            box(x,rear,9,X,rear+1,base-1,wall)
+            box(x,rear,base-1,X,rear+1,base,'stripped_dark_oak_log')
+            for xx in (x,center-3,X-1):
+                box(xx,face,9,xx+1,face+1,base,'stripped_spruce_log');one(xx,face,9,'chiseled_stone_bricks')
+            box(x,face,base-1,X,face+1,base,'dark_oak_planks')
+            # Deep veranda eaves and full ridge; filled timber-end gables.
+            for zz in range(hz,HZ):
+                dist=min(zz-hz,HZ-1-zz); y=base+dist//2
+                name=_state(roof+'_slab',type='bottom',waterlogged='false') if dist==0 else _state(roof+'_stairs',facing='south' if zz<hz+d//2 else 'north',half='bottom',shape='straight',waterlogged='false')
+                box(x,zz,y,X,zz+1,y+1,name)
+                if y>base:
+                    box(x,zz,base,x+1,zz+1,y,wall);box(X-1,zz,base,X,zz+1,y,wall)
+            ridge=base+(d-1)//4;box(x,hz+d//2,ridge,X,hz+d//2+1,ridge+1,_state(roof+'_slab',type='double',waterlogged='false'))
+        else:
+            # Open working enclosures and a low rear wall (not a false roof).
+            box(x,z,9,x+1,Z,11,wall);box(X-1,z,9,X,Z,11,wall)
+            box(x,back,9,X,back+1,11,wall)
+            for xx in (x,X-1):box(xx,front,9,xx+1,front+1,12,'stripped_spruce_log')
+        # Distinct material displays or production tools on two sides of the central approach.
+        # All rows preserve at least a two-block-high route to sheltered work.
+        for zz in range(z+2,Z-2,3):
+            for xx in (x+2,X-3):
+                one(xx,zz,9,props[(zz+xx+n)%3])
+                if program in ('raw storage','retail','sorting','waste sorting') and zz%2:one(xx,zz,10,props[(zz+n+1)%3])
+        if program in ('cutting','grinding','polishing'):
+            for zz in range(z+4,Z-3,5):
+                one(x+3,zz,9,'spruce_planks');one(x+3,zz,10,props[0]);one(X-4,zz,9,'smooth_stone')
+        if program=='raw storage':
+            for zz in range(7,11):one(8,zz,9,'bone_block')
+        if program=='retail':
+            for xx in range(x+1,X-1):
+                if abs(xx-center)>2:one(xx,front,9,'dark_oak_planks');one(xx,front,10,props[(xx+n)%3])
+        # Every station has a continuous route from the western entrance into its workspace.
+        stop=hz+d//2 if roofed else (z+Z)//2
+        route=[[u,32] for u in range(center+1)]+[[center,v] for v in range(31,stop-1,-1)] if north else [[u,32] for u in range(center+1)]+[[center,v] for v in range(33,stop+1)]
+        assert all(a[9,v,u]==a[10,v,u]==0 and a[8,v,u]!=0 for u,v in route),(program,route[-1])
+        records.append(dict(program=program,grade='D',bounds=[x,z,X,Z],roofed=roofed,route=route,signature=hashlib.sha256(a[8:,z:Z,x:X].tobytes()).hexdigest()))
+    # A lined well/pit/drain are plausible site infrastructure, not an archaeological reconstruction.
+    utilities=[]
+    for x,z,kind,block in ((52,42,'well','stone_bricks'),(57,49,'waste pit','mud_bricks'),(51,57,'drain','dark_oak_planks')):
+        box(x-1,z-1,8,x+2,z+2,9,block);one(x,z,8,'air');one(x,z,7,'water' if kind=='well' else 'gravel')
+        if kind=='well':
+            for xx,zz in ((x-1,z),(x+1,z),(x,z-1),(x,z+1)):one(xx,zz,9,block)
+        utilities.append(dict(program=kind,grade='D',bounds=[x-1,z-1,x+2,z+2]))
+    return a,tuple(pal.names),dict(classification='PRIVATE_WM2_CANDIDATE',historical_ready=False,absolute_origin=None,
+        bounds=p['sample_placement']['local_candidate_bounds'],stations=records,utilities=utilities,evidence=p,local_ground_y=68,volume_y0=60)
+
+
+
+def market_scene():
+    """WM3 metric enclosure with independent, evidence-qualified mixed-use parcels.
+
+    Original small market modules remain intact. Parcel layouts are varied research
+    candidates, not archaeological addresses. Open NW study space avoids inventing
+    a map of the recorded pond; the unknown office location is left unset.
+    """
+    import numpy as np
+    import hashlib,random
+    e=evidence_plan();W,D=e['bounds'][2:];pal=Palette();a=np.zeros((32,D,W),np.uint8)
+    a[:8]=pal.id('dirt');a[8]=pal.id('packed_mud')
+    def box(x,z,y,X,Z,Y,b):
+        assert 0<=x<X<=W and 0<=z<Z<=D and 0<=y<Y<=32
+        a[y:Y,z:Z,x:X]=pal.id(b)
+    def one(x,z,y,b):box(x,z,y,x+1,z+1,y+1,b)
+    for x0,x1 in e['xroads']:
+        box(x0,0,8,x1,D,9,'packed_mud')
+        for x in (x0+5,x1-6):box(x,0,8,x+1,D,9,'dirt_path')
+        for x in (x0-2,x1+1):
+            a[8,:,x]=0;a[7,:,x]=pal.id('dark_oak_planks')
+    for z0,z1 in e['zroads']:
+        box(0,z0,8,W,z1,9,'packed_mud')
+        for z in (z0+5,z1-6):box(0,z,8,W,z+1,9,'dirt_path')
+        for z in (z0-2,z1+1):
+            a[8,z,:]=0;a[7,z,:]=pal.id('dark_oak_planks')
+    # Axes override transverse gutters. The local road cores are continuous.
+    for x0,x1 in e['xroads']:box(x0,0,8,x1,D,9,'packed_mud')
+    for z0,z1 in e['zroads']:box(0,z0,8,W,z1,9,'packed_mud')
+    # Low wall schematic only: 4m excavated foundation band, inferred gate openings.
+    for x0,x1 in ((0,4),(W-4,W)):box(x0,0,9,x1,D,12,'mud_bricks')
+    for z0,z1 in ((0,4),(D-4,D)):box(0,z0,9,W,z1,12,'mud_bricks')
+    gates=[]
+    for g in e['gates']:
+        x,z=g['center'];path=[]
+        if g['side'] in ('north','south'):
+            z0,z1=(0,18) if z==0 else (D-18,D)
+            a[9:12,z0:z1,x-8:x+8]=0;box(x-8,z0,8,x+8,z1,9,'packed_mud');path=[[x,q] for q in range(z0,z1)]
+        else:
+            x0,x1=(0,18) if x==0 else (W-18,W)
+            a[9:12,z-8:z+8,x0:x1]=0;box(x0,z-8,8,x1,z+8,9,'packed_mud');path=[[q,z] for q in range(x0,x1)]
+        gates.append(dict(g,passage=path,upper_building=None))
+    # Inner 14m ring from wall to district margin; no candidate building encroachment.
+    for x0,x1 in ((4,18),(W-18,W-4)):box(x0,4,8,x1,D-4,9,'packed_mud')
+    for z0,z1 in ((4,18),(D-18,D-4)):box(4,z0,8,W-4,z1,9,'packed_mud')
+    sample1=sample_scene();sample2=workshop_scene();reserved=[tuple(sample1[2]['bounds']),tuple(sample2[2]['bounds'])]
+    # Northwest historical pond location is approximate; do not invent its extent.
+    # This low-density candidate open space is not a proxy for its footprint.
+    unsurveyed=(22,22,136,132);reserved.append(unsurveyed)
+    program_names=('low-density northwestern open space and receiving','textile and merchant lodging','north-eastern mixed trade',
+        'ceramics and earthenware','bone craft and mixed workshops','fine goods and exchange',
+        'grain and logistics','southern production and food','general goods and repair')
+    colors=('brown_terracotta','light_gray_terracotta','packed_mud','white_terracotta','mud_bricks','yellow_terracotta')
+    roofs=('deepslate_tile','deepslate_brick','polished_blackstone_brick')
+    stock=(('barrel','hay_block','oak_planks'),('white_wool','red_wool','cyan_wool'),('terracotta','barrel','flower_pot'),('terracotta','bricks','flower_pot'),('bone_block','stonecutter','calcite'),('calcite','cut_copper','amethyst_block'),('hay_block','barrel','oak_planks'),('crafting_table','cauldron','barrel'),('barrel','crafting_table','spruce_planks'))
+    def intersects(b,c):return b[0]<c[2] and b[2]>c[0] and b[1]<c[3] and b[3]>c[1]
+    def hall(x,z,w,d,face,kind,variant):
+        # Multi-bay timber-frame building with continuous tile backing, broad doors,
+        # roof eaves and ridge; vary roof axis, bays and frontage character separately.
+        y=13+(variant%3);r=roofs[variant%len(roofs)];wall=colors[(kind+variant)%len(colors)]
+        box(x,z,8,x+w,z+d,9,'mud_bricks');box(x+1,z+1,8,x+w-1,z+d-1,9,'spruce_planks')
+        front=z if face=='north' else z+d-1;rear=z+d-1 if face=='north' else z
+        for xx in (x,x+w-1):
+            box(xx,z,9,xx+1,z+d,y,wall);box(xx,z,9,xx+1,z+d,10,'mud_bricks')
+            for zz in range(z,z+d,4):box(xx,zz,9,xx+1,zz+1,y+1,'stripped_spruce_log')
+            for zz in range(z+2,z+d-2,4):box(xx,zz,11,xx+1,zz+1,y-1,'spruce_fence')
+        box(x,rear,9,x+w,rear+1,y,wall)
+        for xx in range(x,x+w,4):
+            box(xx,rear,9,xx+1,rear+1,y+1,'stripped_dark_oak_log');box(xx,front,9,xx+1,front+1,y+1,'stripped_spruce_log');one(xx,front,9,'chiseled_stone_bricks')
+        box(x,front,y,x+w,front+1,y+1,'dark_oak_planks');box(x,rear,y,x+w,rear+1,y+1,'dark_oak_planks')
+        box(x,z,y,x+w,z+d,y+1,'dark_oak_planks')
+        # All pitch rows receive solid backing, avoiding floating horizontal strips.
+        for zz in range(z,z+d):
+            dist=min(zz-z,z+d-1-zz);ry=y+1+dist//2
+            if ry>y+1:box(x,zz,ry-1,x+w,zz+1,ry,r+'s')
+            tile=_state(r+'_slab',type='bottom',waterlogged='false') if dist==0 else _state(r+'_stairs',facing='south' if zz<z+d//2 else 'north',half='bottom',shape='straight',waterlogged='false')
+            box(x,zz,ry,x+w,zz+1,ry+1,tile)
+            if ry>y+1:
+                box(x,zz,y+1,x+1,zz+1,ry,wall);box(x+w-1,zz,y+1,x+w,zz+1,ry,wall)
+        ridge=y+1+(d-1)//4;box(x,z+d//2,ridge,x+w,z+d//2+1,ridge+1,_state(r+'_slab',type='double',waterlogged='false'))
+        # Distinct commercial racks, stock and stations inside; central access remains.
+        for zz in range(z+2,z+d-2,3):
+            one(x+2,zz,9,stock[kind][(variant+zz)%3]);one(x+w-3,zz,9,'spruce_planks');one(x+w-3,zz,10,stock[kind][(zz+1)%3])
+        # End-corner eave accents are original visual interpretation, not fixed dates.
+        for xx in (x,x+w-1):
+            for zz in (z,z+d-1):one(xx,zz,y+2,_state(r+'_slab',type='bottom',waterlogged='false'))
+    def tree(x,z):
+        box(x-1,z-1,8,x+2,z+2,9,'grass_block');box(x,z,9,x+1,z+1,14,'oak_log')
+        box(x-2,z-2,13,x+3,z+3,15,_state('oak_leaves',distance=1,persistent='true',waterlogged='false'))
+        box(x-1,z-1,15,x+2,z+2,16,_state('oak_leaves',distance=1,persistent='true',waterlogged='false'))
+    records=[];districts=[]
+    for di,d in enumerate(e['districts']):
+        x,z,X,Z=d['bounds'];districts.append(dict(d,program=program_names[di],grade='D'))
+        # 6m side lanes on every side, connecting to public ring and bridged gutters.
+        for xx in (x-2,X+1):
+            if 0<=xx<W:box(xx,z,8,xx+1,Z,9,'packed_mud')
+        for zz in (z-2,Z+1):
+            if 0<=zz<D:box(x,zz,8,X,zz+1,9,'packed_mud')
+        step=48+(di%3)*4;dzstep=46+((di//3)%3)*5
+        for ix,xx in enumerate(range(x+4,X-32,step)):
+            for iz,zz in enumerate(range(z+4,Z-32,dzstep)):
+                rand=random.Random(750_000+di*10000+ix*173+iz*19)
+                w=min(X-xx-4,step-7-rand.randrange(4));dep=min(Z-zz-4,dzstep-7-rand.randrange(4))
+                if w<31 or dep<31:continue
+                b=(xx,zz,xx+w,zz+dep)
+                if any(intersects(b,r) for r in reserved):continue
+                kind=di;v=rand.randrange(10000);cx=xx+w//2
+                # Internal yard walls; open both north/south gates and central path.
+                for u in (xx,xx+w-1):box(u,zz,9,u+1,zz+dep,11,'mud_bricks')
+                for q in (zz,zz+dep-1):
+                    box(xx,q,9,cx-2,q+1,11,'mud_bricks');box(cx+3,q,9,xx+w,q+1,11,'mud_bricks')
+                box(cx-2,zz,8,cx+3,zz+dep,9,'coarse_dirt')
+                # Two separate halls with variable length/depth and different front/back
+                # orientation. Third building or yard use changes with trade family.
+                lw=cx-xx-5;rw=xx+w-cx-5;hd=10+v%5
+                hall(xx+2,zz+2,lw,hd,'south',kind,v)
+                hall(cx+3,zz+3,rw,hd+(v%2),'south',kind,v+1)
+                if (di+ix+iz)%4 in (0,1):
+                    hall(xx+2,zz+dep-hd-2,lw,hd,'north',kind,v+2)
+                    for k in range(3):one(cx+5+k*2,zz+dep-6,9,stock[kind][k])
+                    if (di+v)%2:tree(cx+5,zz+dep-11)
+                elif (di+ix+iz)%4==2:
+                    hall(cx+3,zz+dep-hd-2,rw,hd,'north',kind,v+3)
+                    for k in range(3):one(xx+4+k*2,zz+dep-5,9,stock[kind][k])
+                    if (di+v)%2:tree(xx+6,zz+dep-11)
+                else:
+                    # Open receiving yard, paired material racks, selectively planted shade.
+                    for q in range(zz+dep-11,zz+dep-4,3):
+                        for u in (xx+4,cx+5):one(u,q,9,stock[kind][(q+v)%3]);one(u+1,q,9,'spruce_planks')
+                    if di in (0,1,2,5):tree(xx+7,zz+dep-7)
+                route=[[cx,q] for q in range(zz,zz+dep)]
+                assert all(a[8,q,u]!=0 and not a[9:11,q,u].any() for u,q in route)
+                records.append(dict(district=d['id'],program=program_names[di],bounds=b,grade='D',route=route,signature=hashlib.sha256(a[8:,zz:zz+dep,xx:xx+w].tobytes()).hexdigest()))
+    # Integrate both independently generated zones at their declared local placements.
+    for src,sp,sm in (sample1,sample2):
+        x,z,X,Z=sm['bounds'];conv=np.array([pal.id(n) for n in sp],np.uint8);a[:,z:Z,x:X]=conv[src]
+    # Continuous main roads verified (including exact sample crossing).
+    for q0,q1 in e['xroads']:assert not a[9:11,:,q0:q1].any()
+    for q0,q1 in e['zroads']:assert not a[9:11,q0:q1,:].any()
+    return a,tuple(pal.names),dict(classification='PRIVATE_WM3_CANDIDATE',historical_ready=False,absolute_origin=None,bounds=e['bounds'],districts=districts,complexes=records,gates=gates,pool_shape=None,office_position=None,unsurveyed_open_space=dict(bounds=unsurveyed,grade='D',historical_pond_outline=False),integrated=[sample1[2],sample2[2]],road_width=16,wall_base=4,ring_width=14,local_ground_y=68,volume_y0=60)
