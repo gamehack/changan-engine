@@ -70,3 +70,196 @@ def evidence_plan():
           "excluded":["late_brick","late_stone_culvert","Qianyuan_coin_758_or_later"],"interpretation":"early plausible, not independently dated to a single year"},
         sources={k:dict(v) for k,v in SOURCE.items()},claims=claims,
         reference_assets=[dict(source=k,usage="reference_only",import_allowed=False) for k in ("DUNHUANG","WUTAI","PMC","HW","PEOPLE")])
+
+
+# WM1: eight differentiated commercial functions; all are candidate locations.
+# Shapes, props and material variation are original, not copied from a map.
+TYPES = (
+    ("ceramic", "light_gray_terracotta", "bricks", ("flower_pot","terracotta","white_terracotta")),
+    ("silk", "yellow_terracotta", "green_terracotta", ("red_wool","cyan_wool","white_wool")),
+    ("food", "packed_mud", "brown_terracotta", ("hay_block","cauldron","barrel")),
+    ("bone", "white_terracotta", "gray_terracotta", ("bone_block","stonecutter","smooth_sandstone")),
+    ("jewelry", "orange_terracotta", "cyan_terracotta", ("cut_copper","calcite","amethyst_block")),
+    ("spice", "terracotta", "yellow_terracotta", ("barrel","yellow_wool","orange_terracotta")),
+    ("general", "mud_bricks", "gray_terracotta", ("barrel","oak_planks","hay_block")),
+    ("warehouse", "brown_terracotta", "dark_oak_planks", ("barrel","hay_block","chiseled_bookshelf")),
+)
+# Only block names/states here; no custom texture or resource pack.
+def _state(name, **properties):
+    return "minecraft:"+name+("["+",".join(f"{k}={v}" for k,v in sorted(properties.items()))+"]" if properties else "")
+
+
+class Palette:
+    def __init__(self):
+        self.names=["minecraft:air"]
+    def id(self,name):
+        if not name.startswith("minecraft:"):name="minecraft:"+name
+        if name not in self.names:self.names.append(name)
+        return self.names.index(name)
+
+
+def _transform(side, u, d, start, front):
+    # Front faces the street, d increases inward. u follows global positive street axis.
+    if side=="south":return start+u,front-d
+    if side=="north":return start+u,front+d
+    if side=="east":return front-d,start+u
+    if side=="west":return front+d,start+u
+    raise ValueError(side)
+
+
+def _build_lot(a,pal,side,start,front,w,kind,variant):
+    import numpy as np
+    import hashlib
+    data=TYPES[kind];name,wall,accent,goods=data
+    depth=14+(variant%3)*2
+    house=6+(kind%3)
+    if name=="warehouse":house=9
+    ywall=13+(variant%2)
+    roofbase=ywall+1
+    timber=("stripped_spruce_log","stripped_dark_oak_log","stripped_oak_log")[variant%3]
+    roof=("deepslate_tile","deepslate_brick","polished_blackstone_brick")[variant%3]
+    back_open=w//2
+    forward={"north":"north","south":"south","west":"west","east":"east"}[side]
+    inward={"north":"south","south":"north","west":"east","east":"west"}[side]
+    # State direction for each placed stair is expressed globally; no after-the-fact rotation.
+    lot=np.zeros((32,depth+1,w),dtype=np.uint8)
+    lot[:8]=pal.id("dirt")
+    lot[8]=pal.id("packed_mud")
+    def fill(u0,d0,y0,u1,d1,y1,block):
+        assert 0<=u0<u1<=w and 0<=d0<d1<=depth+1 and 0<=y0<y1<=32,(u0,d0,y0,u1,d1,y1)
+        lot[y0:y1,d0:d1,u0:u1]=pal.id(block)
+    def block(u,d,y,name):fill(u,d,y,u+1,d+1,y+1,name)
+    # Veranda, threshold, earthen yard, masonry footings and interior floor.
+    fill(0,0,8,w,house,9,"smooth_sandstone")
+    fill(1,1,8,w-1,house-1,9,"spruce_planks" if kind%2 else "packed_mud")
+    # Uprights and wall panel infill. Front intentionally open, with a broad doorway.
+    for u in (0,w-1):
+        fill(u,1,9,u+1,house, ywall,wall)
+        for d in (1,house-1):fill(u,d,9,u+1,d+1,roofbase,timber)
+        if house>=7:
+            fill(u,3,10,u+1,4,12,"spruce_fence")
+    for u in range(w):
+        if u not in (back_open,):
+            fill(u,house-1,9,u+1,house,ywall,wall)
+    columns=[0,w-1]
+    if w>=8:columns.append(2 if variant%2 else w-3)
+    columns=[u for u in columns if u!=back_open]
+    for u in columns:fill(u,1,9,u+1,2,roofbase,timber)
+    fill(0,1,ywall,w,2,roofbase,"dark_oak_planks")
+    fill(0,house-1,ywall,w,house,roofbase,"dark_oak_planks")
+    # Side-wall lattices, front transom and timber beams under eaves.
+    for u in range(1,w-1):
+        if u!=back_open and u%2==variant%2:
+            block(u,1,ywall-1,"spruce_fence")
+    # Longitudinal two-slope tiled roof with lower slab eaves, stair slopes and ridge.
+    # Curve achieved by alternating half-block lift and stair bands. No royal roof.
+    for d in range(0,house+1):
+        dist=min(d,house-d);y=roofbase+dist//2
+        if d==0 or d==house:
+            top=_state(roof+"_slab",type="bottom",waterlogged="false")
+        elif d==house//2 and house%2==0:top=_state(roof+"_slab",type="top",waterlogged="false")
+        elif dist%2:top=_state(roof+"_stairs",facing=inward if d<house/2 else forward,half="bottom",shape="straight",waterlogged="false")
+        else:top=_state(roof+"_slab",type="bottom",waterlogged="false")
+        fill(0,d,y,w,d+1,y+1,top)
+        if y>roofbase:fill(0,d,roofbase,1,d+1,y,wall);fill(w-1,d,roofbase,w,d+1,y,wall)
+    # Ridge line without out-of-scale decoration; varied exposed-beam profile.
+    fill(0,house//2,roofbase+house//4+1,w,house//2+1,roofbase+house//4+2,
+         _state(roof+"_slab",type="bottom",waterlogged="false"))
+    # Counter on one side. Player route from façade through shop to yard remains unobstructed.
+    cu=1 if variant%2==0 else w-2
+    for d in range(2,min(house-1,5)):
+        block(cu,d,9,"spruce_planks")
+        if d%2==0:block(cu,d,10,goods[d%3])
+    # Secondary display rack opposite wall, leaving centre aisle.
+    ou=w-2 if cu==1 else 1
+    if w>=7:
+        block(ou,house-2,9,goods[variant%3])
+        block(ou,house-3,9,"dark_oak_planks")
+        block(ou,house-3,10,goods[(variant+1)%3])
+    # A modest coloured hanging cloth/awning swatch, not a false historical shop sign.
+    if name in {"silk","food","spice","ceramic"}:
+        cloth={"silk":"cyan_wool","food":"brown_wool","spice":"yellow_wool","ceramic":"white_wool"}[name]
+        block(cu,0,ywall-1,cloth)
+        if w>=8 and name=="silk":block(cu+1 if cu==1 else cu-1,0,ywall-1,"red_wool")
+    # Enclosed work yard, back access and secondary function. Keep central axis open.
+    for d in range(house+1,depth):
+        fill(0,d,9,1,d+1,11,wall);fill(w-1,d,9,w,d+1,11,wall)
+    for u in range(w):
+        if u!=back_open:block(u,depth,9,wall)
+    if name in {"ceramic","bone","warehouse","food","spice"}:
+        for d in range(depth-4,depth-1):
+            block(cu,d,9,goods[(d+variant)%3])
+        if name in {"ceramic","bone","food"} and w>=7:
+            block(ou,depth-3,9,"crafting_table")
+            block(ou,depth-2,9,"furnace")
+    else:
+        for d in range(depth-3,depth-1):
+            block(cu,d,9,"barrel")
+        if w>=7:block(ou,depth-3,9,"spruce_planks")
+    # Decorative rear shed cover, open on front; central passage stays open.
+    if w>=8 and variant%3!=0:
+        for u in (0,1,w-2,w-1):
+            for d in range(depth-4,depth):
+                block(u,d,13,_state(roof+"_slab",type="bottom",waterlogged="false"))
+        for u in (0,w-1):
+            fill(u,depth-4,11,u+1,depth-3,13,timber)
+    sig=hashlib.sha256(lot.tobytes()+str((side,kind,variant)).encode()).hexdigest()
+    route=[]
+    for d in range(depth+1):
+        for u in range(w):
+            x,z=_transform(side,u,d,start,front)
+            assert 0<=x<a.shape[2] and 0<=z<a.shape[1]
+            assert not a[9:,z,x].any(), ("overlapping lots",side,start,front,w,d,u)
+            a[:,z,x]=lot[:,d,u]
+        x,z=_transform(side,back_open,d,start,front)
+        assert a[9,z,x]==a[10,z,x]==0 and a[8,z,x]!=0,(name,side,d,back_open)
+        route.append([x,z])
+    return dict(kind=name,width=w,depth=depth,side=side,front=[start,front],route=route,signature=sig,grade="D",interior=True)
+
+
+def sample_scene():
+    import numpy as np
+    p=evidence_plan();pal=Palette()
+    a=np.zeros((32,128,128),dtype=np.uint8)
+    a[:8]=pal.id("dirt");a[8]=pal.id("packed_mud")
+    def surface(z0,z1,x0,x1,block):a[8,z0:z1,x0:x1]=pal.id(block)
+    # 16m-wide road core exact and unobstructed. Subtle wheel-worn strips.
+    surface(56,72,0,128,"coarse_dirt");surface(0,128,56,72,"coarse_dirt")
+    for k in (61,66):
+        surface(k,k+1,0,56,"packed_mud");surface(k,k+1,72,128,"packed_mud")
+        surface(0,56,k,k+1,"packed_mud");surface(72,128,k,k+1,"packed_mud")
+    # Early timber-lined gutters: 1m rasterised channel outside core; mostly open.
+    # Use dry channel sections (no uncontrolled flowing fluid), bridges at approach.
+    for k in (54,73):
+        a[8,k,:56]=a[8,k,72:]=0;a[7,k,:56]=a[7,k,72:]=pal.id("dark_oak_planks")
+        a[8,:56,k]=a[8,72:,k]=0;a[7,:56,k]=a[7,72:,k]=pal.id("dark_oak_planks")
+    shops=[];i=0
+    # Horizontal frontage rows first (8 groups total, each 4 lots).
+    # The vertical rows end before the horizontal lots to leave genuinely independent corner circulation.
+    groups=[]
+    for side,front in (("south",52),("north",75)):
+        for start in (5,77):
+            groups.append((side,start,front,[6,8,10,9]))
+    for side,front in (("east",52),("west",75)):
+        for start in (1,95):
+            groups.append((side,start,front,[5,7,8,9]))
+    for g,(side,start,front,widths) in enumerate(groups):
+        cur=start
+        for j,w in enumerate(widths):
+            k=(g*3+j)%len(TYPES);v=g*4+j
+            # Horizontal max depth is 18; avoid corner overlap by reserving z=34..92.
+            # Vertical rows fit outside centre; cap their lot depth at 18 normally.
+            lot=_build_lot(a,pal,side,cur,front,w,k,v)
+            lot["id"]=f"WM1-{i+1:02d}";shops.append(lot)
+            # Approach crosses the timber drain via plank cover, connects to main road.
+            ux=w//2
+            for d in (-1,-2,-3,-4):
+                x,z=_transform(side,ux,d,cur,front)
+                if 0<=x<128 and 0<=z<128 and not (56<=x<72 or 56<=z<72):
+                    a[8,z,x]=pal.id("spruce_planks" if x in (54,73) or z in (54,73) else "packed_mud")
+            cur+=w+1;i+=1
+    # Design a breathing layer of yard & alleys, not a second row of duplicate storefronts.
+    return a,tuple(pal.names),dict(classification="PRIVATE_WM1_CANDIDATE",historical_ready=False,absolute_origin=None,
+         bounds=p["sample_bounds"],local_ground_y=68,volume_y0=60,shops=shops,
+         road_core=[56,72],gutter_phase="early_timber_candidate",source_claims=[c["id"] for c in p["claims"]])
+

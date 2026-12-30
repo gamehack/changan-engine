@@ -23,3 +23,26 @@ def test_uncertainty_never_becomes_historical_geometry():
     assert "late_brick" in p["chronology"]["excluded"]
     assert all(c["sources"] and c["grade"] in "ABCD" and c["qualification"] for c in p["claims"])
     assert all(c["source"] in p["sources"] for c in p["reference_assets"])
+
+def test_sample_is_full_street_scene_with_accessible_varied_shops():
+    from changan_engine.west_market import sample_scene
+    import numpy as np
+    vox,palette,manifest = sample_scene()
+    assert vox.shape == (32,128,128)
+    assert np.array_equal(vox,sample_scene()[0])
+    assert len(manifest["shops"]) == 32
+    assert len({s["kind"] for s in manifest["shops"]}) >= 8
+    assert len({s["signature"] for s in manifest["shops"]}) >= 20
+    assert all(4 <= s["width"] <= 10 for s in manifest["shops"])
+    for s in manifest["shops"]:
+        assert len(s["route"]) >= 9
+        for x,z in s["route"]:
+            assert vox[9,z,x] == vox[10,z,x] == 0
+            assert vox[8,z,x] != 0
+    # Both excavation-based streets remain unobstructed for a pedestrian.
+    assert not vox[9:11,:,56:72].any()
+    assert not vox[9:11,56:72,:].any()
+    assert any("stairs[" in v for v in palette)
+    assert any("slab[" in v for v in palette)
+    assert len(manifest["shops"]) == len({s["id"] for s in manifest["shops"]})
+    assert manifest["historical_ready"] is False and manifest["absolute_origin"] is None
